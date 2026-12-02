@@ -1,0 +1,5 @@
+name: Fieldkit
+role: Full-stack developer
+status: in production
+access: Internal tool for a field-service company, not publicly accessible
+one_liner: Next.js field-service dashboard

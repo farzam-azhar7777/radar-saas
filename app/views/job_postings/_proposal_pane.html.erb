@@ -144,6 +144,14 @@
     </section>
   <% end %>
 
+  <% if proposal&.body.present? && proposal.pitch %>
+    <details class="panel panel-pad">
+      <summary class="cursor-pointer font-semibold">How Radar pitched this</summary>
+      <p class="hint mt-1">What Radar read the client as hiring for, the evidence it chose, and what it kept back for your call. Only you see this.</p>
+      <p class="mt-2 whitespace-pre-line text-[0.875rem] leading-relaxed"><%= proposal.pitch %></p>
+    </details>
+  <% end %>
+
   <% if proposal&.body.present? && proposal.auto_fixed.any? %>
     <p class="px-1 text-[0.8125rem] text-faint">Fixed automatically: <%= proposal.auto_fixed.map { |f| f.sub(/\A./, &:downcase) }.join("; ") %>.</p>
   <% end %>

@@ -98,6 +98,11 @@ class ProposalCheck
     failures << planted_word_missing
     failures << bait_used
     failures << missing_separator
+    failures << implementation_internals
+    failures << too_many_projects
+    failures << missing_project_links
+    failures << unknown_links
+    failures << volunteered_doubt
     failures.compact!
 
     notes = []
@@ -107,6 +112,7 @@ class ProposalCheck
     notes << interrogates_the_client
     notes << unverifiable_instruction
     notes << needs_a_loom
+    notes << undocumented_access
     notes.compact!
 
     { passed: failures.empty?, failures: failures, notes: notes, words: words,
@@ -148,12 +154,10 @@ class ProposalCheck
   # only line they see on information they already have.
   # Extended mode strips literal spaces, so every gap here is an explicit \s+.
   RESTATES = /\A\s*(?:
-      you(?:\u2019|\x27)?re\b
-    | you\s+(?:need|want|have|are)\b
-    | you(?:\u2019|\x27)?ve\b
-    | your\s+\w+\s+(?:needs|is|are|has)\b
+      you(?:\u2019|\x27)?re\s+looking\b
+    | you\s+(?:need|want|are\s+looking)\b
+    | your\s+\w+\s+needs\b
     | the\s+(?:system|app|platform|project|thing|brief)\s+you\s+(?:describe|described|have|want)\b
-    | (?:building|running|migrating|scaling)\b
   )/ix
 
   def opener_restates_brief
@@ -161,7 +165,7 @@ class ProposalCheck
 
     "The first sentence describes the client's own job back to them: #{first_sentence[0, 70].inspect}. " \
     "That is the only line they see in the list, and it tells them nothing they do not know. " \
-    "Lead with the hardest proof that matches what they asked for."
+    "Lead with what they are trying to achieve and why #{Profile.first_name} can get them there."
   end
 
   # Opening on a question makes him sound like he is working the problem out.
@@ -174,16 +178,25 @@ class ProposalCheck
     "Open with the piece of work that matches what they asked for, and save the one question for late in the letter."
   end
 
-  # A specific is a number, a version, or a named project. An opener with none
-  # of those could have been sent to two hundred other jobs.
   def opener_says_nothing_new
     sentence = first_sentence
     return nil if sentence.blank?
-    return nil if sentence.match?(/\d/)
-    return nil if @posting && project_named?(sentence)
+    return nil if sentence.match?(/\d/) || project_named?(sentence) || (@posting && about_this_post?(sentence))
 
-    "The first sentence carries no specific: no number, no version, no named project. " \
-    "If it could fit 200 different jobs it is too broad. Lead with the proof that matches this post line for line."
+    "The first sentence carries nothing specific: nothing from this post and none of #{Profile.first_name}'s work, so it could open any proposal. " \
+    "Open on what this client is trying to get done and the experience that answers it."
+  end
+
+  GENERIC_WORDS = %w[about after again their there these those which would could should other where while being
+                     build built building works working worked project projects experience looking developer
+                     developers engineer engineers years using every first right really great thing things since
+                     still before making shipped people products product].to_set.freeze
+
+  def content_words(text) = text.to_s.downcase.scan(/[a-z][a-z0-9+#]{4,}/).to_set - GENERIC_WORDS
+
+  def about_this_post?(sentence)
+    @post_words ||= content_words("#{@posting.title} #{@posting.description}")
+    content_words(sentence).intersect?(@post_words)
   end
 
   def opener_echoes_earlier
@@ -201,9 +214,90 @@ class ProposalCheck
 
   def project_named?(sentence)
     names = CareerData.instance.project_terms.select { |t| t.to_s.length > 4 }
-    names.any? { |t| sentence.downcase.include?(t.to_s.downcase) }
+    names.any? { |t| sentence.downcase.include?(t.to_s.downcase) } || named_in(sentence).any?
   rescue StandardError
     false
+  end
+
+  INTERNALS = [
+    /\b\d+[- ]?(?:seconds?|secs?|ms|minutes?)\b[^.\n]{0,25}\btimeouts?\b|\btimeouts?\b[^.\n]{0,15}\b\d+\s*(?:s|seconds?|ms)\b/i,
+    /\b(?:\d+|two|three|four|five|bounded)\s+(?:bounded\s+)?retries\b|\bmax_retries\b/i,
+    /\bconcurrency\b[^.\n]{0,20}\d|\b\d+\s+(?:workers|threads)\b/i,
+    /\b(?:\d+|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty)\s+(?:explicit\s+)?(?:statuses|states|stages)\b/i,
+    /\b[A-Z]\w+::\w+/,
+    /\b[a-z]+_[a-z]+(?:_[a-z]+)*\b/,
+    /\b[a-z]{3,}[A-Z][a-zA-Z]{3,}\b/
+  ].freeze
+  MAX_INTERNALS = 2
+
+  def implementation_internals
+    text = letter.to_s.gsub(%r{https?://\S+}, "")
+    hits = INTERNALS.flat_map { |re| text.to_enum(:scan, re).map { Regexp.last_match[0] } }
+    return nil if hits.size <= MAX_INTERNALS
+
+    "The letter carries implementation internals the client did not ask for: #{hits.first(4).map(&:inspect).join(', ')}. " \
+    "Retry counts, timeouts, status names, worker settings and code names belong in the interview. " \
+    "Say what that work made possible for the people using it, in plain words, and keep at most one technical detail per project."
+  end
+
+  DOUBT = /\bwon(?:'|’)?t (?:claim|pretend)\b|\bgrowing into\b|\bi(?:'|’)?m not an? (?:\w+ ){0,2}(?:expert|specialist|tester|pentester|hacker)\b|\bsay so now\b|\bnot (?:my|a) (?:strong suit|strength)\b|\bif that(?:'|’)?s a deal ?breaker\b/i
+
+  def volunteered_doubt
+    found = letter.to_s[DOUBT]
+    return nil unless found
+
+    "The letter talks the client out of hiring #{Profile.first_name}: #{found.inspect}. Leave out a gap they did not ask about. " \
+    "If the post makes one material, say it in one clause next to the nearest real experience, without apologising."
+  end
+
+  def projects = CareerData.instance.project_links
+
+  def named_in(text)
+    projects.select { |p| p.aliases.any? { |a| text.to_s.match?(/(?<![\w])#{Regexp.escape(a)}(?![\w])/) } }
+  end
+
+  def named = @named ||= named_in(@body)
+
+  def max_projects = @has_questions ? 4 : 3
+
+  def too_many_projects
+    return nil if named.size <= max_projects
+
+    "The proposal names #{named.size} projects (#{named.map(&:name).join(', ')}). That reads as a list, not a choice. " \
+    "Keep the #{max_projects - 1} or #{max_projects} that best answer what this client needs; the rest are for the interview."
+  end
+
+  def link_key(url) = url.to_s.downcase.sub(%r{\Ahttps?://}, "").sub(/\Awww\./, "").sub(/[.,;:)]+\z/, "").chomp("/")
+
+  def body_links = @body.scan(%r{https?://[^\s)]+}).map { |u| link_key(u) }
+
+  def missing_project_links
+    missing = named.select { |p| p.url && !body_links.include?(link_key(p.url)) }
+    return nil if missing.empty?
+
+    "The proposal names #{missing.map(&:name).join(' and ')} without #{missing.one? ? 'its link' : 'their links'}. " \
+    "Give #{missing.map { |p| "#{p.name}: #{p.url}" }.join(', ')} in the Examples of My Work block, or where the project first appears if there is no such block, so the client can look without searching."
+  end
+
+  def known_links
+    profile = Profile.current
+    [ *projects.map(&:url), profile.github_url, profile.github_note, profile.linkedin_url, profile.website_url,
+      profile.portfolio_url, *@posting&.description.to_s.scan(%r{https?://[^\s)]+}) ].compact_blank.map { |u| link_key(u) }.to_set
+  end
+
+  def unknown_links
+    unknown = body_links.uniq.reject { |u| known_links.include?(u) }
+    return nil if unknown.empty?
+
+    "The proposal links #{unknown.join(', ')}, which is not in the career files. Use only a link from a project file or the profile, never a guessed one."
+  end
+
+  def undocumented_access
+    silent = named.select { |p| p.url.nil? && p.access.nil? }
+    return nil if silent.empty?
+
+    "#{silent.map(&:name).join(' and ')} #{silent.one? ? 'has' : 'have'} no public link and no note on why. " \
+    "Add the link, or why it is private, in Knowledge so the next proposal can say so."
   end
 
   # A list of questions reads as an interview he is conducting. One question,

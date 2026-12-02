@@ -96,7 +96,7 @@ class ProposalRepair
         shortening the letter: the letter is what wins the job.
       - Keep every bold Unicode heading exactly where it is.
       - Hyphens, never em or en dashes. Never any of these: #{ProposalCheck::BANNED.join(', ')}.
-      - Never invent a project, number, client or date that is not already in the proposal.
+      - Never invent a project, number, client, date or link that is not already in the proposal or named in a failure above.
       - Do not number the screening answers. The numbering is added afterwards.
     TXT
   end

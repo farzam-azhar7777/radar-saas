@@ -69,7 +69,7 @@ module Setup
     # whichever one the person actually changed wins, and all three are
     # written into the write-up, because that is the file proposals read.
     def update
-      attrs = params.require(:project).permit(:name, :client, :url, :draft_yaml)
+      attrs = params.require(:project).permit(:name, :client, :url, :access, :draft_yaml)
       data =
         if attrs.key?(:draft_yaml)
           YAML.safe_load(attrs[:draft_yaml].to_s, permitted_classes: [ Date, Time ]) rescue nil
@@ -87,7 +87,9 @@ module Setup
       changes = { name: name, client: client, url: url }
 
       if data
-        data = data.merge("name" => name, "client" => client, "url" => url).compact_blank
+        data = data.merge("name" => name, "client" => client, "url" => url)
+        data["access"] = attrs[:access].to_s.strip if attrs.key?(:access)
+        data = data.compact_blank
         changes[:draft_yaml] = data.to_yaml.delete_prefix("---\n")
       end
 

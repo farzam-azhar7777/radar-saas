@@ -95,6 +95,8 @@ class Proposal < ApplicationRecord
 
   def part_rewrite? = rewritten_section_label.present?
 
+  def pitch = (claude_meta.is_a?(Hash) ? claude_meta["pitch"] : nil).presence
+
   def to_fix = Array(verdict["failures"])
   def notes = Array(verdict["notes"])
   def auto_fixed = Array(verdict["fixed"])

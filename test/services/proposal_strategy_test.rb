@@ -63,17 +63,21 @@ class ProposalCheckTest < ActiveSupport::TestCase
   # describing it back to them, and 2 of 47 sends were ever opened.
   test "an opener that restates the brief is rejected" do
     [ "You need a React developer who can move on both sides. ",
-      "Your platform needs upgrading without downtime. ",
-      "Building a tokenization platform means most work sits before Solidity. " ].each do |opener|
+      "Your platform needs upgrading without downtime. " ].each do |opener|
       result = check(opener + plain_body)
       assert_not result[:passed], opener
       assert result[:failures].any? { |f| f.include?("own job back") }, opener
     end
   end
 
+  test "an opener about what the client is trying to achieve is not a restatement" do
+    opener = "Building a tokenization platform means most work sits before Solidity. "
+    assert_empty check(opener + plain_body)[:failures].grep(/own job back/)
+  end
+
   test "an opener with no question, number or project name is rejected" do
     assert check("The work here is interesting and I can help with it. " + plain_body)[:failures]
-      .any? { |f| f.include?("no specific") }
+      .any? { |f| f.include?("nothing specific") }
   end
 
   # Reversed on 2026-09-23. Three drafts opening on a question were rejected in
@@ -135,7 +139,7 @@ class ProposalCheckTest < ActiveSupport::TestCase
   end
 
   test "the same link three times is rejected, twice is fine" do
-    link = "https://github.com/Sohair63"
+    link = "https://ledgerline.example.com"
     assert check("#{good_body} #{link} and #{link}/.")[:passed]
     assert check("#{good_body} #{link} #{link} #{link}")[:failures].any? { |f| f.include?("appears 3 times") }
   end

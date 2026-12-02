@@ -234,8 +234,8 @@ class ProposalGenerator
     parts += shape[:signals].map { |s| "- #{s}" }
     parts << ""
     parts << "THE OPENING DECIDES WHETHER THEY OPEN IT AT ALL."
-    parts << "One or two sentences, 40 words maximum: the piece of #{Profile.first_name}'s work that matches what THEY asked for, " \
-             "said plainly. No teaser line after it (\"Here is how I fit:\"), just carry on."
+    parts << "One or two sentences, 40 words maximum: what this client is trying to get done, and the work that shows " \
+             "#{Profile.first_name} has done it before, said plainly. No teaser line after it (\"Here is how I fit:\"), just carry on."
     parts << ProposalSpec.opening_model
     if (recent = ProposalCheck.recent_openings(@posting).first(RECENT_OPENINGS_SHOWN)).any?
       parts << "Recent openings, already sent to other clients. Do NOT reuse their wording or their sentence shape:"
@@ -246,7 +246,8 @@ class ProposalGenerator
              "Do NOT open with their name, title or years."
     parts << "At most ONE question in the whole letter, placed late. A list of questions reads as an interview they are conducting rather than "\
              "a specialist who has already solved this."
-    parts << "Show depth with one detail per claim that only someone who did the work would mention. One or two tool names in a sentence, never a string of them."
+    parts << "Choose the one or two projects that best answer what they need and explain them as problems solved. " \
+             "Technical detail only where it answers a concern in the post; the rest is for the interview."
     parts << "It must read like #{Profile.first_name} typed it to this one client: plain, short, no set phrases, no punchline ending a paragraph."
     if ProposalSpec.personal_layout?
       parts << "Follow the Layout section of the spec exactly. Vary the wording and the projects every time."
@@ -281,6 +282,11 @@ class ProposalGenerator
     end
 
     parts += planted_instructions
+    if @posting.description.to_s.match?(/\bloom\b/i)
+      parts << "" << "The post asks for a Loom video. #{Profile.first_name} records it before sending. Say in one plain sentence " \
+                     "that the video is attached, so the ask is not ignored. Never describe what is in it."
+    end
+    parts += project_links
 
     if (lessons = Lesson.prompt_block(saved_search: @posting.saved_search, archetype: @archetype.label))
       parts << ""
@@ -310,7 +316,15 @@ class ProposalGenerator
     parts.join("\n")
   end
 
-  # Spec rule R7, made concrete. The check verifies the word afterwards; saying
+  def project_links
+    links = CareerData.instance.project_links
+    return [] if links.empty?
+
+    lines = [ "", "PROJECT LINKS. When you name a project, give its link from here, exactly as written. Never any other URL for it:" ]
+    lines + links.map { |p| "- #{p.name}: #{p.url || p.access || 'no public link and no note; name it without one'}" }
+  end
+
+  # Spec rule R11, made concrete. The check verifies the word afterwards; saying
   # it here is what keeps a miss from costing a repair.
   def planted_instructions
     reader = ProposalCheck.new("", archetype: {}, posting: @posting)
@@ -351,7 +365,11 @@ class ProposalGenerator
 
   def output_contract(questions)
     <<~TXT.strip
-      Output ONLY the finished proposal inside a single fenced block. No commentary before or after. Plain text inside the block.
+      First, before the fenced block, write PITCH: a few short plain lines for #{Profile.first_name}, never for the client:
+      what they are really hiring for, every explicit ask in the post and where you answer it, the level they are hiring at,
+      the evidence you chose and why, what you kept for the interview, and the gap you addressed (or "none").
+
+      Then output the finished proposal inside a single fenced block. Nothing after it. Plain text inside the block.
 
       Divide it into named parts. Each part begins with a marker line of its own:
 
@@ -374,11 +392,16 @@ class ProposalGenerator
     TXT
   end
 
+  def pitch_of(text)
+    before = text.to_s.split("```", 2)
+    before.size == 2 ? before.first.sub(/\A.*?PITCH:?\s*/mi, "").strip.presence : nil
+  end
+
   # One shared runner, so the timeout and kill behaviour cannot drift between
   # the generator, the rewriter and the distiller.
   def run(text)
     result = ClaudeRun.call(text, timeout: Radar.generation_timeout, model: Radar.writer_model, label: "proposal")
-    [ ClaudeRun.fenced(result.text), result.meta ]
+    [ ClaudeRun.fenced(result.text), result.meta.merge("pitch" => pitch_of(result.text)).compact ]
   rescue ClaudeRun::Error => e
     raise GenerationError, e.message
   end

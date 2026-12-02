@@ -10,8 +10,8 @@ module ProposalSpec
   # Shown when the person has not given an opening of their own. A description,
   # not a sentence to fill in: the fill-in sentence this replaced opened 65 of
   # 95 proposals word for word, and a client who saw two of them saw a template.
-  NO_EXAMPLE = "Name the project from the files that is closest to this post, say in plain words " \
-               "what you built in it, and why that is the same problem they have."
+  NO_EXAMPLE = "Start from what this client is trying to get done, then name the work from the files that shows " \
+               "it has been done before, in plain words."
 
   module_function
 
