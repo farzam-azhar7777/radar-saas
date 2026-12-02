@@ -99,6 +99,30 @@ class CareerData
     picked.filter_map { |entry, _| file_section("projects/#{entry['file']}") if entry["file"].present? }.join("\n\n")
   end
 
+  ProjectLink = Data.define(:name, :aliases, :url, :access)
+
+  def project_links
+    @project_links ||= index_entries.filter_map do |entry|
+      next if entry["name"].blank?
+
+      data = project_file(entry["file"])
+      ProjectLink.new(name: entry["name"], aliases: aliases_for(entry["name"]),
+                      url: data["url"].to_s.strip.presence, access: data["access"].to_s.strip.presence)
+    end
+  end
+
+  def aliases_for(name)
+    [ name, name.sub(/\s*\(.*\)\z/, ""), name[/\(([^)\s]+)\)\z/, 1] ].compact.map(&:strip).uniq
+  end
+
+  def project_file(file)
+    path = file.present? && root.join("projects", file)
+    data = path && path.exist? ? YAML.safe_load_file(path, permitted_classes: [ Date, Time ], aliases: true) : {}
+    data.is_a?(Hash) ? data : {}
+  rescue StandardError
+    {}
+  end
+
   def index_entries
     @index_entries ||= begin
       path = root.join("projects", "_index.yml")

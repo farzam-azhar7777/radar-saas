@@ -333,6 +333,22 @@ class SetupFlowTest < ActionDispatch::IntegrationTest
     assert_equal [ "Acme Invoicing" ], index.map { |e| e["name"] }
   end
 
+  test "a project without a public link records why, and proposals can read it" do
+    finish_through("knowledge")
+    project = Knowledge::Project.create!(name: "Acme Api", stem: "acme", status: "accepted", accepted_at: Time.current,
+                                         draft_yaml: { "name" => "Acme Api", "one_liner" => "Invoices" }.to_yaml)
+    Knowledge::Publisher.call
+
+    get setup_step_path("knowledge")
+    assert_select "#project-#{project.id} input[name=?]", "project[access]"
+
+    patch setup_knowledge_project_path(project), params: { project: { access: "Internal tool, walkthrough on request", draft_yaml: project.draft_yaml } }
+    assert_equal "Internal tool, walkthrough on request", CareerData.instance.project_links.find { |p| p.name == "Acme Api" }.access
+
+    patch setup_knowledge_project_path(project), params: { project: { access: "", draft_yaml: project.reload.draft_yaml } }
+    assert_nil YAML.safe_load_file(Radar.career_path.join("projects", "acme-api.yml"))["access"]
+  end
+
   test "a change made inside the write-up wins when the fields were left alone" do
     finish_through("knowledge")
     project = Knowledge::Project.create!(name: "Acme", stem: "acme", status: "drafted", client: "Old Co",
