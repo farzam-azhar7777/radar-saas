@@ -1,6 +1,8 @@
 class PastedJobsController < ApplicationController
+  include ScrollPaging
+
   def index
-    @postings = JobPosting.pasted.includes(:proposals, :saved_search)
+    @page = scroll_page(JobPosting.pasted.includes(:proposals, :saved_search), id: "pasted", partial: "job_postings/row", as: :posting)
   end
 
   def new
