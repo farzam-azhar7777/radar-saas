@@ -46,6 +46,7 @@
             <p class="font-semibold"><%= s.name %></p>
             <div class="mt-2 flex flex-wrap gap-1.5"><% s.terms_list.each do |t| %><span class="chip chip-outline"><%= t %></span><% end %></div>
             <% if s.excluded_keywords_list.any? %><p class="mt-2 text-[0.8125rem] text-faint">Never: <%= s.excluded_keywords_list.join(", ") %></p><% end %>
+            <% if s.excluded_countries_list.any? %><p class="mt-1 text-[0.8125rem] text-faint">Skips clients in <%= s.excluded_countries_list.to_sentence %></p><% end %>
           </div>
           <div class="text-[0.8125rem] tnum">
             <p><span class="text-muted">Inbox at</span> <span class="font-semibold"><%= s.threshold %></span></p>

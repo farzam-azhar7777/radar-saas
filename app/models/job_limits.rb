@@ -106,6 +106,17 @@ class JobLimits
     end
   end
 
+  def loosen_for(posting)
+    @limits.each do |key, bounds|
+      stat = self.class.stat(key)
+      lo, hi = Array(stat.reader.call(posting) || next).minmax
+      digits = stat.step < 1 ? 1 : 0
+      return [ key, "min", hi.floor(digits) ] if bounds["min"].is_a?(Numeric) && hi < bounds["min"]
+      return [ key, "max", lo.ceil(digits) ] if bounds["max"].is_a?(Numeric) && lo > bounds["max"]
+    end
+    nil
+  end
+
   def summary
     STATS.filter_map do |stat|
       bounds = @limits[stat.key] or next

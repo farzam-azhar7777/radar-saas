@@ -62,9 +62,8 @@
 
   <% unless %w[dismissed applied].include?(posting.status) %>
     <div data-reveal-target="panel" hidden class="col-span-full">
-      <%= render "job_postings/reason_form", url: dismiss_job_posting_path(posting), kinds: DecisionReason::NOT_INTERESTED,
-            key: dom_id(posting, :dismiss), submit: "Not interested", skip: "Skip, just hide it",
-            placeholder: "The word, e.g. WordPress, or a note", extra: { from: "list" } %>
+      <%= render "job_postings/reason_form", url: dismiss_job_posting_path(posting), kinds: DecisionReason.not_interested_for(posting),
+            key: dom_id(posting, :dismiss), submit: "Not interested", skip: "Skip, just hide it", extra: { from: "list" } %>
     </div>
   <% end %>
 </div>

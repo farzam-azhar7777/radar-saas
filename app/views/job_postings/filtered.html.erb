@@ -27,6 +27,7 @@
   </div>
 <% else %>
   <div class="panel mt-5 divide-y divide-rule overflow-hidden">
+    <% limits = JobLimits.current %>
     <% @postings.each do |posting| %>
       <% why = PassReason.for(posting) %>
       <div data-controller="reveal" class="grid grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 px-5 py-4 md:grid-cols-[3.5rem_1fr_auto] md:items-start">
@@ -53,9 +54,8 @@
         <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false" class="btn btn-secondary btn-sm col-start-2 justify-self-start md:col-start-auto"
                 title="Moves it to the inbox and writes a proposal. Radar remembers why it was passed over.">Move to inbox</button>
         <div data-reveal-target="panel" hidden class="col-span-full">
-          <%= render "job_postings/reason_form", url: promote_job_posting_path(posting), kinds: DecisionReason::MOVE_BACK,
-                key: dom_id(posting, :promote), submit: "Move to inbox", skip: "Skip, just move it",
-                placeholder: "The word it should match, e.g. payments" %>
+          <%= render "job_postings/reason_form", url: promote_job_posting_path(posting), kinds: DecisionReason.move_back_for(posting, limits),
+                key: dom_id(posting, :promote), submit: "Move to inbox", skip: "Skip, just move it" %>
         </div>
       </div>
     <% end %>

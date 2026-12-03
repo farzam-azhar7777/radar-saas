@@ -67,7 +67,7 @@ class DecisionReasonsTest < ActionDispatch::IntegrationTest
 
   test "pays too little suggests a minimum just above the job's top rate, unless a stricter one is set" do
     dismiss(job(hourly_max: 40), "low_pay")
-    suggestion = advice.find { |s| s.key == "limit:hourly_rate:45" }
+    suggestion = advice.find { |s| s.key == "limit:hourly_rate:min:45" }
     assert_equal "Skip jobs where the hourly rate is under $45/hr?", suggestion.question
 
     post apply_reason_advice_path, params: { key: suggestion.key }
@@ -75,15 +75,93 @@ class DecisionReasonsTest < ActionDispatch::IntegrationTest
     assert_empty advice
   end
 
-  test "a risky client suggests a limit on its weakest stat" do
-    dismiss(job(client_total_posted_jobs: 10, client_jobs_with_hires: 2), "risky_client")
-    assert_equal "limit:hire_rate:25", advice.first.key
+  test "the reasons show the job's own client facts, and only the ones that apply" do
+    posting = job(client_country: "IND", client_rating: 4.2, client_total_posted_jobs: 4, client_jobs_with_hires: 1,
+                  client_total_spent: 300, client_payment_verified: false, total_applicants: 23, experience_level: "ENTRY_LEVEL")
+    kinds = DecisionReason.not_interested_for(posting)
+    assert_equal [ "Client in India", "Client rated 4.2★", "Hire rate 25%", "Client spent $300", "Only 4 jobs posted",
+                   "Payment not verified", "23 bids already", "Entry level", "Pays too little, $40/hr" ],
+                 kinds.values_at(*%w[client_location client_rating hire_rate low_spend new_client unverified too_many_bids too_junior low_pay])
+
+    plain = DecisionReason.not_interested_for(job(client_rating: 5, total_applicants: 2))
+    assert_equal %w[wrong_tech not_my_work vague low_pay other], plain.keys
+  end
+
+  test "each client reason suggests the matching limit" do
+    { { client_rating: 4.2 } => [ "client_rating", "limit:client_rating:min:4.3" ],
+      { client_total_posted_jobs: 10, client_jobs_with_hires: 2 } => [ "hire_rate", "limit:hire_rate:min:25" ],
+      { client_total_spent: 300 } => [ "low_spend", "limit:client_spent:min:500" ],
+      { client_total_posted_jobs: 2 } => [ "new_client", "limit:client_jobs_posted:min:3" ],
+      { total_applicants: 23 } => [ "too_many_bids", "limit:bids:max:20" ] }.each do |facts, (kind, key)|
+      JobPosting.update_all(decision_reason: nil)
+      dismiss(job(**facts), kind)
+      assert_equal [ key ], advice.map(&:key), kind
+    end
+    assert_equal "Skip jobs where the bids so far is over 20?", advice.first.question
+  end
+
+  test "client location suggests skipping that country in every search, and the score then skips it" do
+    other_search = SavedSearch.create!(name: "Node", terms: [ "node" ], threshold: 70, hot_threshold: 80)
+    job(status: "applied", client_country: "India")
+    dismiss(job(client_country: "IND"), "client_location")
+    suggestion = advice.find { |s| s.key == "country:India" }
+    assert_equal "Skip clients in India?", suggestion.question
+    assert_match "1 job you applied to came from there", suggestion.detail
+
+    post apply_reason_advice_path, params: { key: suggestion.key }
+    assert_equal [ [ "India" ], [ "India" ] ], [ @rails.reload.excluded_countries, other_search.reload.excluded_countries ]
+    assert_equal 0, ScoreJobPosting.call(job(client_country: "IND")).score
+    assert_empty advice
+
+    get edit_saved_search_path(@rails)
+    assert_select "input[name='saved_search[excluded_countries_text]'][value=India]"
+    patch saved_search_path(@rails), params: { saved_search: { excluded_countries_text: "" } }
+    assert_empty @rails.reload.excluded_countries
+  end
+
+  test "Other keeps the note in your own words, and the job page shows it" do
+    posting = job
+    get root_path
+    assert_select "input[name='reason[kind]'][value=other][data-required=true]"
+
+    dismiss(posting, "other", "Client wanted free work as a test")
+    get job_posting_path(posting)
+    assert_match "Not interested: Other: Client wanted free work as a test", response.body
+  end
+
+  test "moving a job back offers to undo the exact rule that passed it over" do
+    @rails.update!(excluded_keywords: [ "wordpress" ], excluded_countries: [ "India" ])
+    by_word = job(status: "ignored", score: 0)
+    assert_equal "“wordpress” is fine for me", DecisionReason.move_back_for(by_word)["word_ok"]
+    assert_nil DecisionReason.move_back_for(by_word)["line_too_strict"]
+
+    post promote_job_posting_path(by_word), params: { reason: { kind: "word_ok" } }
+    suggestion = advice.find { |s| s.key == "unexclude:#{@rails.id}:wordpress" }
+    post apply_reason_advice_path, params: { key: suggestion.key }
+    assert_empty @rails.reload.excluded_keywords
+
+    by_country = job(status: "ignored", score: 0, description: "Rails", client_country: "IND")
+    post promote_job_posting_path(by_country), params: { reason: { kind: "location_ok" } }
+    assert_equal "Stop skipping clients in India?", advice.first.question
+    post apply_reason_advice_path, params: { key: advice.first.key }
+    assert_empty @rails.reload.excluded_countries
+  end
+
+  test "a limit that passed a job over can be loosened to let jobs like it through" do
+    JobLimits.new("hourly_rate" => { "min" => 50 }).save
+    passed = job(status: "ignored", hourly_min: 35, hourly_max: 40)
+    assert_equal "Hourly rate $40/hr is fine", DecisionReason.move_back_for(passed)["limit_ok"]
+
+    post promote_job_posting_path(passed), params: { reason: { kind: "limit_ok" } }
+    assert_equal "Lower your minimum hourly rate to $40/hr?", advice.first.question
+    post apply_reason_advice_path, params: { key: advice.first.key }
+    assert_equal 40, JobLimits.current.bound("hourly_rate", "min")
+    assert_empty advice
   end
 
   test "Not now hides a suggestion for good, and Other is only remembered" do
     dismiss(job, "other", "Client wanted free work")
     assert_empty advice
-    assert_equal "Other: Client wanted free work", DecisionReason.label(JobPosting.last.decision_reason)
 
     dismiss(job, "wrong_tech", "wordpress")
     delete dismiss_reason_advice_path, params: { key: advice.first.key }

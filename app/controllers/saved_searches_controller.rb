@@ -80,9 +80,10 @@ class SavedSearchesController < ApplicationController
   def search_params
     permitted = params.require(:saved_search)
                       .permit(:name, :template_name, :threshold, :hot_threshold, :auto_generate, :position,
-                              :active, :terms_text, :excluded_keywords_text)
+                              :active, :terms_text, :excluded_keywords_text, :excluded_countries_text)
     permitted[:terms] = split_list(permitted.delete(:terms_text))
     permitted[:excluded_keywords] = split_list(permitted.delete(:excluded_keywords_text))
+    permitted[:excluded_countries] = split_list(permitted.delete(:excluded_countries_text)) if permitted.key?(:excluded_countries_text)
     permitted
   end
 
