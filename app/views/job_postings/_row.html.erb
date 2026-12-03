@@ -1,5 +1,5 @@
-<div id="<%= dom_id(posting) %>" data-keynav-target="item" data-controller="reveal"
-     class="grid grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 border-b border-rule px-5 py-4 transition-colors last:border-0 hover:bg-surface md:grid-cols-[3.5rem_1fr_12rem_8rem] md:items-center">
+<div id="<%= dom_id(posting) %>" data-keynav-target="item"
+     class="grid grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 border-b border-rule px-5 py-4 transition-colors last:rounded-b-[inherit] last:border-0 hover:bg-surface md:grid-cols-[3.5rem_1fr_12rem_8rem] md:items-center">
   <div class="row-span-2 md:row-span-1">
     <span class="dial <%= dial_class(posting.score, strong: posting.hot?) %>" style="--pct: <%= posting.score.to_i %>" title="Fit <%= posting.score %> of 100"><span><%= posting.score %></span></span>
   </div>
@@ -55,15 +55,14 @@
       <%= button_to "Write one", generate_job_posting_path(posting), class: "btn btn-secondary btn-sm", form: { class: "inline-block" } %>
     <% end %>
     <% unless %w[dismissed applied].include?(posting.status) %>
-      <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false"
-              class="mt-1.5 text-[0.75rem] font-semibold text-faint hover:text-ink md:block md:w-full md:text-right" title="Hides the job. Nothing is written for it.">Not interested</button>
+      <div data-controller="reveal" data-reveal-popover-value="true" class="relative md:text-right">
+        <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false"
+                class="mt-1.5 cursor-pointer text-[0.75rem] font-semibold text-faint hover:text-ink" title="Hides the job. Nothing is written for it.">Not interested</button>
+        <div data-reveal-target="panel" hidden class="absolute left-0 z-20 mt-1 w-[28rem] max-w-[calc(100vw-2rem)] shadow-lg md:left-auto md:right-0">
+          <%= render "job_postings/reason_form", url: dismiss_job_posting_path(posting), kinds: DecisionReason.not_interested_for(posting),
+                key: dom_id(posting, :dismiss), submit: "Not interested", skip: "Skip, just hide it", extra: { from: "list" } %>
+        </div>
+      </div>
     <% end %>
   </div>
-
-  <% unless %w[dismissed applied].include?(posting.status) %>
-    <div data-reveal-target="panel" hidden class="col-span-full">
-      <%= render "job_postings/reason_form", url: dismiss_job_posting_path(posting), kinds: DecisionReason.not_interested_for(posting),
-            key: dom_id(posting, :dismiss), submit: "Not interested", skip: "Skip, just hide it", extra: { from: "list" } %>
-    </div>
-  <% end %>
 </div>

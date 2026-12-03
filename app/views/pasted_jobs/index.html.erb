@@ -17,7 +17,7 @@
     <%= link_to new_pasted_job_path, class: "btn btn-primary mt-5" do %><%= icon(:plus) %> Paste a job<% end %>
   </div>
 <% else %>
-  <div class="panel mt-6 overflow-hidden" data-controller="keynav" data-keynav-selected-class="bg-surface">
+  <div class="panel mt-6" data-controller="keynav" data-keynav-selected-class="bg-surface">
     <div class="hidden grid-cols-[3.5rem_1fr_12rem_8rem] gap-5 border-b border-rule px-5 py-2.5 text-[0.75rem] font-semibold text-faint md:grid">
       <span>Fit</span><span>Job</span><span>Competition</span><span class="text-right">Proposal</span>
     </div>
