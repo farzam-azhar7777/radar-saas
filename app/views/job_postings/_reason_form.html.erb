@@ -1,0 +1,18 @@
+<%# locals: (url:, kinds:, key:, submit:, skip:, placeholder:, extra: {}) %>
+<%= form_with url: url, method: :post, class: "space-y-2 rounded-[10px] border border-rule bg-paper p-3 text-left" do %>
+  <% extra.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <p class="text-[0.75rem] font-semibold text-muted">Why? Radar suggests a rule from it next time.</p>
+  <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Reason">
+    <% kinds.each do |kind, label| %>
+      <label class="cursor-pointer rounded-full border border-rule px-2.5 py-0.5 text-[0.75rem] font-semibold text-muted has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-ink">
+        <%= radio_button_tag "reason[kind]", kind, false, id: "#{key}-#{kind}", class: "sr-only" %><%= label %>
+      </label>
+    <% end %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= text_field_tag "reason[detail]", nil, id: "#{key}-detail", class: "input !mt-0 !w-72 max-w-full !py-1 text-[0.8125rem]", placeholder: placeholder,
+          "aria-label": "The word, or a short note" %>
+    <%= button_tag submit, class: "btn btn-primary btn-sm" %>
+    <%= button_tag skip, name: "skip", value: "1", class: "btn btn-ghost btn-sm" %>
+  </div>
+<% end %>

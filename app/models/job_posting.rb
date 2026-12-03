@@ -66,8 +66,10 @@ class JobPosting < ApplicationRecord
                   .limit(limit)
   end
 
-  def move_back_to_inbox!
-    update!(passed_over_for: PassReason.for(self).to_h, moved_back_at: Time.current, status: "matched")
+  def dismiss!(reason = nil) = update!(status: "dismissed", decision_reason: reason)
+
+  def move_back_to_inbox!(reason = nil)
+    update!(passed_over_for: PassReason.for(self).to_h, moved_back_at: Time.current, status: "matched", decision_reason: reason)
   end
 
   def place_label

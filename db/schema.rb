@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_140118) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_113422) do
   create_table "api_usages", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "on", null: false
@@ -67,6 +67,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_140118) do
     t.string "conversation_session_id"
     t.boolean "cover_letter_required"
     t.datetime "created_at", null: false
+    t.json "decision_reason"
     t.text "description"
     t.datetime "detail_fetched_at"
     t.string "duration_label"

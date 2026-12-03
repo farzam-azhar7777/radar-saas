@@ -1,0 +1,13 @@
+<% ReasonAdvice.suggestions.each do |a| %>
+  <section class="notice notice-warn mt-5 items-start">
+    <%= icon(:spark, css: "mt-0.5 h-4 w-4 flex-none") %>
+    <div class="flex-1">
+      <p class="font-semibold"><%= a.question %></p>
+      <p class="mt-0.5 text-[0.8125rem]"><%= a.detail %></p>
+      <div class="mt-2.5 flex flex-wrap gap-2">
+        <%= button_to "Yes, do that", apply_reason_advice_path, params: { key: a.key }, class: "btn btn-primary btn-sm" %>
+        <%= button_to "Not now", dismiss_reason_advice_path, method: :delete, params: { key: a.key }, class: "btn btn-ghost btn-sm" %>
+      </div>
+    </div>
+  </section>
+<% end %>

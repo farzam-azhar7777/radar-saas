@@ -88,7 +88,7 @@ class JobPostingsController < ApplicationController
   end
 
   def dismiss
-    @posting.update!(status: "dismissed")
+    @posting.dismiss!(reason_from(DecisionReason::NOT_INTERESTED))
     return redirect_back(fallback_location: root_path, notice: "Not interested. #{@posting.title.truncate(60)} is hidden.") if params[:from] == "list"
 
     redirect_to (@posting.pasted? ? pasted_jobs_path : root_path), notice: "Dismissed."
@@ -96,7 +96,7 @@ class JobPostingsController < ApplicationController
 
   # From the Filtered out tab: "this was actually a match".
   def promote
-    @posting.move_back_to_inbox!
+    @posting.move_back_to_inbox!(reason_from(DecisionReason::MOVE_BACK))
     queue_generation
     redirect_to @posting, notice: "Promoted. Writing a proposal now."
   end
@@ -124,6 +124,8 @@ class JobPostingsController < ApplicationController
   end
 
   private
+
+  def reason_from(kinds) = params[:skip].present? ? nil : DecisionReason.from(params[:reason], kinds)
 
   # Stamping the clock is what makes the UI able to say "running" at all. A
   # rewrite that only enqueued the job left the old proposal on screen with
