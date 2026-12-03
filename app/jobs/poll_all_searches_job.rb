@@ -62,7 +62,7 @@ class PollAllSearchesJob < ApplicationJob
   # the caller to have filtered correctly. Only searches the person marked as
   # auto-writing may ever produce a proposal without him asking.
   def generate(candidates)
-    candidates = Array(candidates).select { |p| p.saved_search&.auto_generate? }
+    candidates = Array(candidates).select { |p| p.saved_search&.auto_generate? && !p.reposted_too_often? }
     return if candidates.empty?
     # Setup's first check finds jobs; the person picks which one to write.
     return Rails.logger.info("[Poll] setup not finished, #{candidates.size} hot left for the person to pick") unless Onboarding.complete?

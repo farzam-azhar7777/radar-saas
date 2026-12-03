@@ -14,7 +14,9 @@ class PassReason
 
     if limit
       @kind, @headline = "limits", "Outside your job limits: #{limit['note']}"
-    elsif posting.reposted_too_often?
+    elsif reasons.any? { |r| r["key"] == "superseded" }
+      @kind, @headline = "superseded", EarlierCopies::SUPERSEDED["note"]
+    elsif reasons.any? { |r| r["key"] == "reposted" }
       @kind, @headline = "reposted", posting.repost_note
     elsif posting.location_blocked?
       @kind, @headline = "location", "The client only hires from #{posting.location_label}."
@@ -22,7 +24,7 @@ class PassReason
       @kind = "score"
       @gap = search ? search.threshold - posting.score.to_i : nil
       @headline = search ? "Scored #{posting.score}, #{@gap} under the #{search.name} search's inbox line of #{search.threshold}." : "Scored #{posting.score}."
-      @factors = reasons.reject { |r| r["key"].in?(%w[outside_limits reposted]) }
+      @factors = reasons.reject { |r| r["key"].in?(%w[outside_limits reposted superseded]) }
                         .sort_by { |r| r["points"].to_i - r["max"].to_i }
                         .select { |r| r["max"].to_i - r["points"].to_i >= 5 }.first(2)
     end

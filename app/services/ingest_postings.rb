@@ -45,16 +45,14 @@ class IngestPostings
       posting.status =
         if posting.already_applied?  then "applied"
         elsif posting.location_blocked? then "ignored"
-        elsif posting.reposted_too_often? then "ignored"
         elsif outcome.score >= owner.threshold then "matched"
         else "ignored"
         end
       posting.applied_at = Time.current if posting.status == "applied"
-      posting.score_reasons += [ posting.repost_reason ] if posting.status == "ignored" && posting.reposted_too_often?
 
       next unless posting.save
 
-      EarlierCopies.pass_over_unwritten(posting) if posting.reposted_too_often?
+      EarlierCopies.pass_over_older(posting) if posting.reposted?
       matched << posting if posting.status == "matched"
     end
 

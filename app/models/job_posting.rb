@@ -114,7 +114,7 @@ class JobPosting < ApplicationRecord
 
   def times_posted = repost_count + 1
 
-  def reposted_too_often? = repost_count >= EarlierCopies::SKIP_FROM
+  def reposted_too_often? = repost_count >= EarlierCopies::WARN_FROM
 
   def repost_label = "Posted #{times_posted} times"
 

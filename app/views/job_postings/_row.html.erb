@@ -11,6 +11,7 @@
       <% if posting.hot? %><span class="chip chip-good flex-none">Strong</span><% end %>
       <% if posting.reposted? %><span class="chip chip-warn flex-none" title="<%= posting.repost_note %>"><%= posting.repost_label %></span><% end %>
     </div>
+    <% if posting.reposted_too_often? %><p class="mt-1 text-[0.8125rem] font-semibold text-warn"><%= posting.repost_note %></p><% end %>
     <p class="mt-1 line-clamp-1 text-[0.8125rem] text-muted"><%= posting.description.to_s.squish.truncate(170) %></p>
     <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] text-muted">
       <span class="font-semibold text-ink"><%= posting.budget_label %></span>

@@ -1,6 +1,6 @@
 class EarlierCopies
   WINDOW = 30.days
-  SKIP_FROM = 2
+  WARN_FROM = 2
   TITLE_LIKENESS = 0.8
   MAX_NEW_POSTS_BETWEEN = 40
 
@@ -16,12 +16,16 @@ class EarlierCopies
     posting
   end
 
-  def self.pass_over_unwritten(posting)
-    chain = JobPosting.where(id: [ posting.id, posting.repost_of_id ]).or(JobPosting.where(repost_of_id: posting.repost_of_id))
-    chain.where(status: "matched", generation_queued_at: nil).where.missing(:proposals).each do |copy|
-      copy.update!(status: "ignored", score_reasons: Array(copy.score_reasons) + [ posting.repost_reason ])
+  # One row per job: the newest copy stays where its score puts it, and older
+  # copies nobody has written for leave the inbox in its favour.
+  def self.pass_over_older(posting)
+    chain = JobPosting.where(id: posting.repost_of_id).or(JobPosting.where(repost_of_id: posting.repost_of_id)).where.not(id: posting.id)
+    chain.where(status: "matched", generation_queued_at: nil, created_at: ..posting.created_at).where.missing(:proposals).each do |copy|
+      copy.update!(status: "ignored", score_reasons: Array(copy.score_reasons) + [ SUPERSEDED ])
     end
   end
+
+  SUPERSEDED = { "key" => "superseded", "points" => 0, "max" => 100, "note" => "A newer copy of this job is in your inbox." }.freeze
 
   def initialize(posting)
     @posting = posting

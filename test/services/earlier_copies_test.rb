@@ -14,18 +14,21 @@ class EarlierCopiesTest < ActiveSupport::TestCase
 
   def job(id) = JobPosting.find_by!(upwork_id: id)
 
-  test "the second posting is tagged and kept, the third is passed over with the earlier unwritten copy" do
+  test "a reposted job stays in the inbox with a warning, and only its newest copy stays there" do
     ingest(row("a", posted: 1))
     ingest(row("b", title: "Web3/ Blockchain Engineer", posted: 2))
 
     assert_equal [ 1, job("a").id, "matched" ], [ job("b").repost_count, job("b").repost_of_id, job("b").status ]
     assert_equal "Posted 2 times", job("b").repost_label
+    assert_equal "ignored", job("a").status, "the older copy makes way for the newer one"
+    assert_equal "superseded", PassReason.for(job("a")).kind
 
     ingest(row("c", title: "Web3/block chain engineer", posted: 3))
 
-    assert_equal [ 2, job("a").id, "ignored" ], [ job("c").repost_count, job("c").repost_of_id, job("c").status ]
-    assert_equal %w[ignored ignored], [ job("a").status, job("b").status ], "earlier unwritten copies leave the inbox too"
-    assert_match(/\APosted 3 times since .+ often not really hiring\.\z/, job("a").score_reasons.last["note"])
+    assert_equal [ 2, job("a").id, "matched" ], [ job("c").repost_count, job("c").repost_of_id, job("c").status ]
+    assert job("c").reposted_too_often?
+    assert_equal %w[ignored ignored], [ job("a").status, job("b").status ]
+    assert_equal "A newer copy of this job is in your inbox.", PassReason.for(job("b")).headline
   end
 
   test "a copy already written or being written stays where it is" do
@@ -35,7 +38,27 @@ class EarlierCopiesTest < ActiveSupport::TestCase
     job("b").update!(generation_queued_at: Time.current)
     ingest(row("c", posted: 3))
 
-    assert_equal %w[matched matched ignored], %w[a b c].map { |id| job(id).status }
+    assert_equal %w[matched matched matched], %w[a b c].map { |id| job(id).status }
+  end
+
+  test "a reposted job below its search's line is still passed over for its score" do
+    @search.update!(threshold: 100, hot_threshold: 100)
+    ingest(row("a"))
+    ingest(row("b", posted: 2))
+    ingest(row("c", posted: 3))
+    assert_equal "score", PassReason.for(job("c")).kind
+  end
+
+  test "the restore task brings back the newest passed-over copy that cleared its line" do
+    ingest(row("a"))
+    ingest(row("b", posted: 2))
+    ingest(row("c", posted: 3))
+    JobPosting.update_all(status: "ignored")
+    %w[b c].each { |id| job(id).update!(score_reasons: job(id).score_reasons + [ job(id).repost_reason ]) }
+
+    Rails.application.load_tasks unless Rake::Task.task_defined?("radar:restore_reposts")
+    assert_output(/Back in the inbox: 1 reposted jobs\./) { Rake::Task["radar:restore_reposts"].execute }
+    assert_equal %w[ignored ignored matched], %w[a b c].map { |id| job(id).status }
   end
 
   test "a country code and its name are the same client" do
@@ -62,14 +85,14 @@ class EarlierCopiesTest < ActiveSupport::TestCase
     assert_not job("b").reposted?
   end
 
-  test "the backfill flags jobs already seen and clears the inbox of ones posted too often" do
+  test "the backfill flags jobs already seen and keeps only the newest copy in the inbox" do
     ingest(row("a"))
     ingest(row("b", posted: 2))
     ingest(row("c", posted: 3))
     JobPosting.update_all(repost_of_id: nil, repost_count: 0, status: "matched")
 
     Rails.application.load_tasks unless Rake::Task.task_defined?("radar:flag_reposts")
-    assert_output(/Flagged 2 reposts\. Passed over 3 unwritten inbox jobs\./) { Rake::Task["radar:flag_reposts"].execute }
+    assert_output(/Flagged 2 reposts\. Moved 2 older copies out of the inbox\./) { Rake::Task["radar:flag_reposts"].execute }
 
     assert_equal [ 0, 1, 2 ], %w[a b c].map { |id| job(id).repost_count }
   end
