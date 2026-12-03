@@ -11,7 +11,7 @@ class ProposalSpecTest < ActiveSupport::TestCase
     text = ProposalSpec.render(ada)
 
     %w[Farzam Surge 842 𝑭𝒂𝒓𝒛𝒂𝒎 acts_as_tenant].each { |t| assert_not_includes text, t }
-    assert_includes text, "sound like Ada talking"
+    assert_includes text, "read like Ada answering in writing"
     assert_includes text, "𝑨𝒅𝒂 𝑳𝒐𝒗𝒆𝒍𝒂𝒄𝒆"
   end
 

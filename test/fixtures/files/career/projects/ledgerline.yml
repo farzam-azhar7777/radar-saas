@@ -2,6 +2,7 @@ name: Ledgerline
 role: Lead developer
 status: in production
 url: https://ledgerline.example.com/
+link_type: product
 one_liner: Multi-tenant Rails billing platform
 challenges_solved:
 - Keeping invoices correct when a payment provider retries a webhook

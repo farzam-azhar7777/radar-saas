@@ -99,15 +99,32 @@ class CareerData
     picked.filter_map { |entry, _| file_section("projects/#{entry['file']}") if entry["file"].present? }.join("\n\n")
   end
 
-  ProjectLink = Data.define(:name, :aliases, :url, :access)
+  ProjectLink = Data.define(:name, :aliases, :url, :access, :link_type) do
+    def label = LINK_TYPES.fetch(link_type, "Website")
+  end
+
+  # What a project's url points at, so a proposal can say what the client will
+  # find there. Never guessed past the two cases a url settles on its own.
+  LINK_TYPES = { "product" => "Live product", "company" => "Company website", "case_study" => "Case study",
+                 "repository" => "Code", "portfolio" => "Portfolio" }.freeze
+
+  def self.link_type_for(url, stated)
+    return stated if LINK_TYPES.key?(stated)
+    return "repository" if url.to_s.match?(%r{\Ahttps?://(www\.)?(github|gitlab|bitbucket)\.(com|org)/}i)
+
+    "portfolio" if url.present? && url.include?(URI(Profile.current.website_url.presence || "https://none.invalid").host.to_s)
+  rescue URI::InvalidURIError
+    nil
+  end
 
   def project_links
     @project_links ||= index_entries.filter_map do |entry|
       next if entry["name"].blank?
 
       data = project_file(entry["file"])
-      ProjectLink.new(name: entry["name"], aliases: aliases_for(entry["name"]),
-                      url: data["url"].to_s.strip.presence, access: data["access"].to_s.strip.presence)
+      url = data["url"].to_s.strip.presence
+      ProjectLink.new(name: entry["name"], aliases: aliases_for(entry["name"]), url: url, access: data["access"].to_s.strip.presence,
+                      link_type: url && self.class.link_type_for(url, data["link_type"].to_s.strip))
     end
   end
 

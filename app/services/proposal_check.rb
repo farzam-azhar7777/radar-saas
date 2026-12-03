@@ -103,6 +103,11 @@ class ProposalCheck
     failures << missing_project_links
     failures << unknown_links
     failures << volunteered_doubt
+    failures << manufactured_hook
+    failures << keyword_run
+    failures << examples_repeat_letter
+    failures << unlabelled_project_links
+    failures << invented_restriction
     failures.compact!
 
     notes = []
@@ -113,6 +118,7 @@ class ProposalCheck
     notes << unverifiable_instruction
     notes << needs_a_loom
     notes << undocumented_access
+    notes << untyped_links
     notes.compact!
 
     { passed: failures.empty?, failures: failures, notes: notes, words: words,
@@ -276,7 +282,7 @@ class ProposalCheck
     return nil if missing.empty?
 
     "The proposal names #{missing.map(&:name).join(' and ')} without #{missing.one? ? 'its link' : 'their links'}. " \
-    "Give #{missing.map { |p| "#{p.name}: #{p.url}" }.join(', ')} in the Examples of My Work block, or where the project first appears if there is no such block, so the client can look without searching."
+    "Give #{missing.map { |p| "#{p.name}: #{p.label}: #{p.url}" }.join(', ')} in the Examples of My Work block, or where the project first appears if there is no such block, so the client can look without searching."
   end
 
   def known_links
@@ -298,6 +304,86 @@ class ProposalCheck
 
     "#{silent.map(&:name).join(' and ')} #{silent.one? ? 'has' : 'have'} no public link and no note on why. " \
     "Add the link, or why it is private, in Knowledge so the next proposal can say so."
+  end
+
+  # An opening carried by a superlative or a claim about their world rather than
+  # by relevant experience: "X is the closest thing to your Y", "every startup".
+  HOOK = /\b(?:closest|exactly (?:what|the)|the same (?:problem|shape|thing|spine|work)|perfect(?:ly)? (?:fit|match|suited)|the best\b|nobody else|no one else|guarantee\w*|every (?:team|company|startup|founder|business)|most (?:teams|companies|startups|founders))\b/i
+
+  def manufactured_hook
+    found = opening.split(/(?<=[.!?])\s/).first(2).join(" ")[HOOK]
+    return nil unless found
+
+    "The opening leans on #{found.inspect} to grab attention. Open with a plain statement of what they need and the relevant " \
+    "work #{Profile.first_name} has done, with no superlative, absolute or claim about their industry."
+  end
+
+  # Five of the post's own tools in one sentence is the post read back as a
+  # skills list, which is what keyword matching looks like to the client.
+  KEYWORD_RUN = 4
+
+  def post_terms
+    @post_terms ||= begin
+      haystack = TextMatch.haystack_for(@posting)
+      terms = CareerData.instance.skill_terms.select { |t| t.length > 2 && TextMatch.includes?(haystack, t) }
+      terms.reject { |t| terms.any? { |o| o != t && o.include?(t) } }
+    end
+  end
+
+  def keyword_run
+    return nil unless @posting
+
+    sentence = letter.to_s.split(/(?<=[.!?:])\s+|\n+/).find do |line|
+      post_terms.count { |t| TextMatch.includes?(TextMatch.normalize(line), t) } >= KEYWORD_RUN
+    end
+    return nil unless sentence
+
+    "This sentence strings the post's tools together: #{sentence.strip.truncate(140).inspect}. Name a technology only where it " \
+    "is tied to what #{Profile.first_name} built with it or to the client's goal, at most two in a sentence."
+  end
+
+  def examples
+    @examples ||= @body.split(ProposalParts::EXAMPLES_HEADING_LINE, 2)[1].to_s.split(/^\s*Regards,?\s*$/i).first.to_s
+  end
+
+  # The examples block is there for the links. A project the letter already
+  # explained, described again, is the same evidence twice.
+  def examples_repeat_letter
+    repeated = named_in(letter).filter_map do |project|
+      entry = examples.split(/\n\s*\n/).find { |e| named_in(e).include?(project) } or next
+      described = entry.lines.first.to_s.sub(%r{https?://\S+}, "").sub(project.label, "")
+      project.name if count(described.split(/\s+[-–:]\s+/, 2)[1]) > 6
+    end
+    return nil if repeated.empty?
+
+    "Examples of My Work describes #{repeated.join(' and ')} again after the letter already did. For a project the letter " \
+    "explained, give only its name and labelled link."
+  end
+
+  def unlabelled_project_links
+    bare = named.select { |p| p.url && (line = @body.lines.find { |l| l.include?(p.url.chomp("/")) }) && !line.include?(p.label) }
+    return nil if bare.empty?
+
+    "#{bare.map { |p| "#{p.name}'s link" }.join(' and ')} #{bare.one? ? 'has' : 'have'} no label. Write it as " \
+    "#{bare.map { |p| "\"#{p.label}: #{p.url}\"" }.join(', ')} so the client knows what they are opening."
+  end
+
+  RESTRICTION = /\b(?:NDA|non-?disclosure|confidential\w*|under (?:an? )?(?:agreement|contract) (?:that|which)|can(?:no|')t (?:share|show) (?:it|the code|a link))\b/i
+
+  def invented_restriction
+    found = @body[RESTRICTION]
+    return nil unless found && named.none? { |p| p.access.to_s.match?(RESTRICTION) }
+
+    "The proposal says #{found.inspect}, but no project file documents that. Never invent a confidentiality restriction; " \
+    "name the project without a link, or use the access note from its file."
+  end
+
+  def untyped_links
+    untyped = named.select { |p| p.url && p.link_type.nil? }
+    return nil if untyped.empty?
+
+    "#{untyped.map(&:name).join(' and ')} #{untyped.one? ? 'is' : 'are'} labelled \"Website\" because the link type is not set. " \
+    "Set \"What the link is\" in Knowledge so the label is accurate."
   end
 
   # A list of questions reads as an interview he is conducting. One question,
