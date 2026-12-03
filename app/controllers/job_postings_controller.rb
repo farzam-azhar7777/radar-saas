@@ -121,8 +121,8 @@ class JobPostingsController < ApplicationController
       rate_proposed: params[:rate_proposed].presence
     )
     path = ApplicationArchiver.call(@posting)
-    redirect_to applied_path,
-                notice: path ? "Marked applied. Archived to #{path.basename}." : "Marked applied."
+    redirect_to (@posting.pasted? ? pasted_jobs_path : root_path),
+                notice: "Marked applied#{". Archived to #{path.basename}" if path}. It's under Applied."
   end
 
   private
