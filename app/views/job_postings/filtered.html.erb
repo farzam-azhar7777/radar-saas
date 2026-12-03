@@ -20,44 +20,13 @@
 
 <%= render "job_postings/toolbar", path: filtered_path %>
 
-<% if @postings.empty? %>
+<% if @page.empty? %>
   <div class="panel mt-6 px-8 py-14 text-center">
     <p class="heading"><%= @query.present? ? "Nothing passed over matches \"#{@query}\"" : "Nothing passed over yet" %></p>
     <p class="hint mt-1">Jobs that match your searches but score below the inbox line appear here.</p>
   </div>
 <% else %>
-  <div class="panel mt-5 divide-y divide-rule overflow-hidden">
-    <% limits = JobLimits.current %>
-    <% @postings.each do |posting| %>
-      <% why = PassReason.for(posting) %>
-      <div data-controller="reveal" class="grid grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 px-5 py-4 md:grid-cols-[3.5rem_1fr_auto] md:items-start">
-        <span class="dial <%= dial_class(posting.score, strong: posting.hot?) %>" style="--pct: <%= posting.score.to_i %>"><span><%= posting.score %></span></span>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <%= link_to posting.title, job_posting_path(posting), class: "truncate font-semibold hover:underline hover:underline-offset-2" %>
-            <% if why.near_miss? %><span class="chip chip-warn flex-none">Just missed</span><% end %>
-          </div>
-          <p class="mt-1 flex flex-wrap gap-x-4 text-[0.8125rem] text-muted">
-            <span><%= posting.budget_label %></span>
-            <% if posting.client_location %><span><%= posting.client_location %></span><% end %>
-            <span><%= posting.age_label %></span>
-          </p>
-          <p class="mt-2 text-[0.8125rem] font-semibold <%= why.near_miss? ? 'text-warn' : 'text-ink' %>"><%= why.headline %></p>
-          <% if why.factors.any? %>
-            <ul class="mt-1 space-y-0.5">
-              <% why.factors.each do |r| %>
-                <li class="text-[0.8125rem] text-muted"><%= r["key"].to_s.tr("_", " ").capitalize %> <span class="tnum"><%= r["points"] %> of <%= r["max"] %></span>: <%= r["note"].to_s.truncate(110) %></li>
-              <% end %>
-            </ul>
-          <% end %>
-        </div>
-        <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false" class="btn btn-secondary btn-sm col-start-2 justify-self-start md:col-start-auto"
-                title="Moves it to the inbox and writes a proposal. Radar remembers why it was passed over.">Move to inbox</button>
-        <div data-reveal-target="panel" hidden class="col-span-full">
-          <%= render "job_postings/reason_form", url: promote_job_posting_path(posting), kinds: DecisionReason.move_back_for(posting, limits),
-                key: dom_id(posting, :promote), submit: "Move to inbox", skip: "Skip, just move it" %>
-        </div>
-      </div>
-    <% end %>
+  <div class="panel mt-5 overflow-hidden">
+    <%= render "shared/scroll_page", page: @page %>
   </div>
 <% end %>

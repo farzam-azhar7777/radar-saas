@@ -1,0 +1,10 @@
+<%# locals: (page:) %>
+<%= turbo_frame_tag page.frame_id, class: "block rounded-b-[inherit]", target: "_top" do %>
+  <%= render partial: page.partial, collection: page.records, as: page.as, locals: page.locals %>
+  <% if page.more %>
+    <%= turbo_frame_tag page.frame_id(page.number + 1), src: url_for(request.query_parameters.merge(page: page.number + 1)),
+          loading: :lazy, class: "block rounded-b-[inherit]", target: "_top" do %>
+      <p class="hint px-5 py-4 text-center">Loading more…</p>
+    <% end %>
+  <% end %>
+<% end %>

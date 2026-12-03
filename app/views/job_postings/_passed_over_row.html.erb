@@ -1,0 +1,30 @@
+<%# locals: (posting:, limits:) %>
+<% why = PassReason.for(posting) %>
+<div id="<%= dom_id(posting, :passed_over) %>" data-controller="reveal" class="grid border-b border-rule last:border-0 last:rounded-b-[inherit] grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 px-5 py-4 md:grid-cols-[3.5rem_1fr_auto] md:items-start">
+  <span class="dial <%= dial_class(posting.score, strong: posting.hot?) %>" style="--pct: <%= posting.score.to_i %>"><span><%= posting.score %></span></span>
+  <div class="min-w-0">
+    <div class="flex items-center gap-2">
+      <%= link_to posting.title, job_posting_path(posting), class: "truncate font-semibold hover:underline hover:underline-offset-2" %>
+      <% if why.near_miss? %><span class="chip chip-warn flex-none">Just missed</span><% end %>
+    </div>
+    <p class="mt-1 flex flex-wrap gap-x-4 text-[0.8125rem] text-muted">
+      <span><%= posting.budget_label %></span>
+      <% if posting.client_location %><span><%= posting.client_location %></span><% end %>
+      <span><%= posting.age_label %></span>
+    </p>
+    <p class="mt-2 text-[0.8125rem] font-semibold <%= why.near_miss? ? 'text-warn' : 'text-ink' %>"><%= why.headline %></p>
+    <% if why.factors.any? %>
+      <ul class="mt-1 space-y-0.5">
+        <% why.factors.each do |r| %>
+          <li class="text-[0.8125rem] text-muted"><%= r["key"].to_s.tr("_", " ").capitalize %> <span class="tnum"><%= r["points"] %> of <%= r["max"] %></span>: <%= r["note"].to_s.truncate(110) %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+  <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false" class="btn btn-secondary btn-sm col-start-2 justify-self-start md:col-start-auto"
+          title="Moves it to the inbox and writes a proposal. Radar remembers why it was passed over.">Move to inbox</button>
+  <div data-reveal-target="panel" hidden class="col-span-full">
+    <%= render "job_postings/reason_form", url: promote_job_posting_path(posting), kinds: DecisionReason.move_back_for(posting, limits),
+          key: dom_id(posting, :promote), submit: "Move to inbox", skip: "Skip, just move it" %>
+  </div>
+</div>

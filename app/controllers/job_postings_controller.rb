@@ -1,26 +1,28 @@
 class JobPostingsController < ApplicationController
+  include ScrollPaging
+
   before_action :set_posting, except: %i[index filtered applied]
 
   def index
     @sort = params[:sort].presence || "newest"
     @query = params[:q].to_s.strip
-    @postings = JobPosting.from_upwork.where(status: %w[matched generation_failed])
-                          .includes(:saved_search, :proposals)
-                          .matching(@query)
-                          .sorted_by(@sort)
-    @postings = @postings.where(saved_search_id: params[:search]) if params[:search].present?
+    inbox = JobPosting.from_upwork.where(status: %w[matched generation_failed]).matching(@query)
+    inbox = inbox.where(saved_search_id: params[:search]) if params[:search].present?
+    @page = scroll_page(inbox.includes(:saved_search, :proposals).sorted_by(@sort), id: "inbox", partial: "job_postings/row", as: :posting)
+    return if performed?
+
+    @total = inbox.count
     @searches = SavedSearch.ordered
   end
 
   def filtered
     @sort = params[:sort].presence || "fit"
     @query = params[:q].to_s.strip
-    @postings = JobPosting.from_upwork.where(status: "ignored")
-                          .includes(:saved_search)
-                          .matching(@query)
-                          .sorted_by(@sort)
-                          .limit(200)
-    @postings = @postings.where(saved_search_id: params[:search]) if params[:search].present?
+    passed = JobPosting.from_upwork.where(status: "ignored").includes(:saved_search).matching(@query).sorted_by(@sort)
+    passed = passed.where(saved_search_id: params[:search]) if params[:search].present?
+    @page = scroll_page(passed, id: "passed-over", partial: "job_postings/passed_over_row", as: :posting, locals: { limits: JobLimits.current })
+    return if performed?
+
     @searches = SavedSearch.ordered
   end
 
