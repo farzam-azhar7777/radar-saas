@@ -16,6 +16,8 @@
   </section>
 <% end %>
 
+<%= render "job_postings/reason_advice" %>
+
 <%= render "job_postings/toolbar", path: filtered_path %>
 
 <% if @postings.empty? %>
@@ -25,9 +27,10 @@
   </div>
 <% else %>
   <div class="panel mt-5 divide-y divide-rule overflow-hidden">
+    <% limits = JobLimits.current %>
     <% @postings.each do |posting| %>
       <% why = PassReason.for(posting) %>
-      <div class="grid grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 px-5 py-4 md:grid-cols-[3.5rem_1fr_auto] md:items-start">
+      <div data-controller="reveal" class="grid grid-cols-[3.5rem_1fr] gap-x-5 gap-y-3 px-5 py-4 md:grid-cols-[3.5rem_1fr_auto] md:items-start">
         <span class="dial <%= dial_class(posting.score, strong: posting.hot?) %>" style="--pct: <%= posting.score.to_i %>"><span><%= posting.score %></span></span>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -48,8 +51,12 @@
             </ul>
           <% end %>
         </div>
-        <%= button_to "Move to inbox", promote_job_posting_path(posting), class: "btn btn-secondary btn-sm", form: { class: "col-start-2 md:col-start-auto" },
-              title: "Moves it to the inbox and writes a proposal. Radar remembers why it was passed over." %>
+        <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false" class="btn btn-secondary btn-sm col-start-2 justify-self-start md:col-start-auto"
+                title="Moves it to the inbox and writes a proposal. Radar remembers why it was passed over.">Move to inbox</button>
+        <div data-reveal-target="panel" hidden class="col-span-full">
+          <%= render "job_postings/reason_form", url: promote_job_posting_path(posting), kinds: DecisionReason.move_back_for(posting, limits),
+                key: dom_id(posting, :promote), submit: "Move to inbox", skip: "Skip, just move it" %>
+        </div>
       </div>
     <% end %>
   </div>

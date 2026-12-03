@@ -46,6 +46,15 @@ class ScoreJobPosting
     Result.new(score: total.round.clamp(0, 100), reasons: reasons)
   end
 
+  def excluded_keyword
+    @search.excluded_keywords_list.find { |kw| TextMatch.includes?(haystack, kw) }
+  end
+
+  def excluded_country
+    country = @posting.client_country_name
+    country if country.present? && @search.excluded_countries_list.include?(country)
+  end
+
   private
 
   def haystack
@@ -111,23 +120,14 @@ class ScoreJobPosting
   end
 
   def excluded?
-    excluded_keyword.present? || excluded_country?
-  end
-
-  def excluded_keyword
-    @search.excluded_keywords_list.find { |kw| TextMatch.includes?(haystack, kw) }
-  end
-
-  def excluded_country?
-    Array(@search.excluded_countries).map(&:to_s).map(&:downcase)
-      .include?(@posting.client_country.to_s.downcase) && @posting.client_country.present?
+    excluded_keyword.present? || excluded_country.present?
   end
 
   def excluded_reason
     if (kw = excluded_keyword)
       { "key" => "excluded", "points" => 0, "max" => 100, "note" => "Excluded by keyword #{kw.inspect}" }
     else
-      { "key" => "excluded", "points" => 0, "max" => 100, "note" => "Excluded country #{@posting.client_country}" }
+      { "key" => "excluded", "points" => 0, "max" => 100, "note" => "Excluded country #{excluded_country}" }
     end
   end
 

@@ -1,0 +1,21 @@
+<%# locals: (url:, kinds:, key:, submit:, skip:, extra: {}) %>
+<%= form_with url: url, method: :post, class: "space-y-2 rounded-[10px] border border-rule bg-paper p-3 text-left", data: { controller: "reason" } do %>
+  <% extra.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <p class="text-[0.75rem] font-semibold text-muted">Why? Radar suggests a rule from it next time.</p>
+  <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Reason">
+    <% kinds.each do |kind, label| %>
+      <label class="cursor-pointer rounded-full border border-rule px-2.5 py-0.5 text-[0.75rem] font-semibold text-muted has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-ink">
+        <%= radio_button_tag "reason[kind]", kind, false, id: "#{key}-#{kind}", class: "sr-only",
+              data: { action: "reason#pick", placeholder: DecisionReason::PROMPTS.fetch(kind, "Anything to add? Optional"),
+                      required: DecisionReason::REQUIRED.include?(kind) } %><%= label %>
+      </label>
+    <% end %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= text_field_tag "reason[detail]", nil, id: "#{key}-detail", class: "input !mt-0 min-w-[16rem] flex-1 !py-1 text-[0.8125rem]",
+          placeholder: "Pick a reason, then add a word or a note", maxlength: 500, "aria-label": "The word, or a short note",
+          data: { reason_target: "detail" } %>
+    <%= button_tag submit, class: "btn btn-primary btn-sm" %>
+    <%= button_tag skip, name: "skip", value: "1", class: "btn btn-ghost btn-sm", formnovalidate: true %>
+  </div>
+<% end %>

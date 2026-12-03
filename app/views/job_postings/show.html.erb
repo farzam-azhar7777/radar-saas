@@ -39,8 +39,17 @@
     <% end %>
     <%= link_to @posting.upwork_url, target: "_blank", rel: "noopener", class: "btn btn-secondary btn-sm" do %>Open on Upwork <%= icon(:external) %><% end %>
     <% unless %w[dismissed applied].include?(@posting.status) %>
-      <%= button_to "Not interested", dismiss_job_posting_path(@posting), class: "btn btn-ghost btn-sm",
-            title: @posting.generating? ? "Hides the job. The proposal already being written still finishes." : "Hides the job. Nothing is written for it." %>
+      <div data-controller="reveal" class="relative">
+        <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false" class="btn btn-ghost btn-sm"
+                title="<%= @posting.generating? ? "Hides the job. The proposal already being written still finishes." : "Hides the job. Nothing is written for it." %>">Not interested</button>
+        <div data-reveal-target="panel" hidden class="absolute right-0 z-10 mt-1 w-96 max-w-[90vw] shadow-lg">
+          <%= render "job_postings/reason_form", url: dismiss_job_posting_path(@posting), kinds: DecisionReason.not_interested_for(@posting),
+                key: dom_id(@posting, :dismiss), submit: "Not interested", skip: "Skip, just hide it" %>
+        </div>
+      </div>
+    <% end %>
+    <% if @posting.decision_reason.present? %>
+      <span class="text-[0.8125rem] text-muted"><%= @posting.status == "dismissed" ? "Not interested" : "Moved to inbox" %>: <%= DecisionReason.label(@posting.decision_reason) %></span>
     <% end %>
   </div>
 </div>

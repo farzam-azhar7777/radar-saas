@@ -1,6 +1,6 @@
 class SavedSearch < ApplicationRecord
   # Comma-separated mirrors of the json columns, used by the form only.
-  attr_accessor :terms_text, :excluded_keywords_text
+  attr_accessor :terms_text, :excluded_keywords_text, :excluded_countries_text
 
   has_many :job_postings, dependent: :nullify
   has_many :lessons, dependent: :nullify
@@ -39,6 +39,8 @@ class SavedSearch < ApplicationRecord
   def excluded_keywords_list
     Array(excluded_keywords).map(&:to_s).map(&:downcase)
   end
+
+  def excluded_countries_list = Array(excluded_countries).map { |c| CountryName.call(c.to_s) }.uniq
 
   # Tier A writes a proposal on arrival; Tier B waits for Farzam to ask.
   def tier = auto_generate? ? "Writes now" : "Notifies only"
