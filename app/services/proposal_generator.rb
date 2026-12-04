@@ -248,7 +248,8 @@ class ProposalGenerator
              "a specialist who has already solved this."
     parts << "Choose the one or two projects that best answer what they need and explain them as problems solved. " \
              "Technical detail only where it answers a concern in the post; the rest is for the interview."
-    parts << "It must read like #{Profile.first_name} typed it to this one client: plain, short, no set phrases, no punchline ending a paragraph."
+    parts << "It must read like an experienced engineer writing to a prospective client: complete, literal sentences, " \
+             "no figures of speech, no clever or clipped phrasing, no set phrases. Say what you would check before you recommend anything."
     if ProposalSpec.personal_layout?
       parts << "Follow the Layout section of the spec exactly. Vary the wording and the projects every time."
     else
@@ -264,7 +265,7 @@ class ProposalGenerator
       parts << "Answer budget: #{answers.min} to #{answers.max} words for ALL #{shape[:question_count]} answers together, " \
                "which is #{ProposalArchetype::ANSWER_WORDS.min} to #{ProposalArchetype::ANSWER_WORDS.max} words each. This is a hard limit."
       parts << "The answers do NOT reduce the letter budget. The letter is the pitch and must still hit its own range in full."
-      parts << "Answer in prose, the way you would say it out loud. At most two bullets in any one answer. " \
+      parts << "Answer in plain written prose. At most two bullets in any one answer. " \
                "A wall of bullets reads as machine-written and loses the job."
     end
 
@@ -320,8 +321,9 @@ class ProposalGenerator
     links = CareerData.instance.project_links
     return [] if links.empty?
 
-    lines = [ "", "PROJECT LINKS. When you name a project, give its link from here, exactly as written. Never any other URL for it:" ]
-    lines + links.map { |p| "- #{p.name}: #{p.url || p.access || 'no public link and no note; name it without one'}" }
+    lines = [ "", "PROJECT LINKS. When you name a project, give its link from here with its label, exactly as written " \
+                  "(\"Live product: https://...\"). Never any other URL for it, and never another reason for a missing link:" ]
+    lines + links.map { |p| "- #{p.name}: #{p.url ? "#{p.label}: #{p.url}" : p.access || 'no public link and no note; name it without one'}" }
   end
 
   # Spec rule R11, made concrete. The check verifies the word afterwards; saying
@@ -367,7 +369,8 @@ class ProposalGenerator
     <<~TXT.strip
       First, before the fenced block, write PITCH: a few short plain lines for #{Profile.first_name}, never for the client:
       what they are really hiring for, every explicit ask in the post and where you answer it, the level they are hiring at,
-      the evidence you chose and why, what you kept for the interview, and the gap you addressed (or "none").
+      what they stated versus what you would need to check before recommending anything, the evidence you chose and why,
+      what you kept for the interview, and the gap you addressed (or "none").
 
       Then output the finished proposal inside a single fenced block. Nothing after it. Plain text inside the block.
 

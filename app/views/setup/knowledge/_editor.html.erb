@@ -16,6 +16,12 @@
     </div>
   </div>
   <div class="mt-3">
+    <%= f.label :link_type, "What the link is", class: "field-label text-[0.8125rem]", for: "etype-#{project.id}" %>
+    <%= f.select :link_type, CareerData::LINK_TYPES.invert, { include_blank: "Not set (shown as Website)", selected: d["link_type"] },
+          id: "etype-#{project.id}", class: "select !py-1.5" %>
+    <p class="field-hint">Proposals label the link with this, so a client knows whether they are opening the product, the client's company site or your code.</p>
+  </div>
+  <div class="mt-3">
     <%= f.label :access, "If there is no public link, why", class: "field-label text-[0.8125rem]", for: "eaccess-#{project.id}" %>
     <%= f.text_field :access, value: d["access"], id: "eaccess-#{project.id}", class: "input !py-1.5",
           placeholder: "Internal tool for the client, walkthrough on request" %>

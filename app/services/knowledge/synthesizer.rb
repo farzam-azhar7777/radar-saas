@@ -14,7 +14,7 @@ module Knowledge
 
     TIMEOUT = Integer(ENV.fetch("RADAR_KNOWLEDGE_TIMEOUT", 600))
 
-    FIELDS = %w[name role client period status url access one_liner stack domain team_size
+    FIELDS = %w[name role client period status url link_type access one_liner stack domain team_size
                 your_scope highlights challenges_solved tags relevance commits open_questions].freeze
 
     Result = Struct.new(:yaml, :questions, :meta, keyword_init: true)
@@ -68,6 +68,7 @@ module Knowledge
         period: "#{@project.span_label}"   # exactly this
         status: ""              # shipped / in production / MVP / shelved, only if evident
         url: ""                 # only a URL that appears in the evidence
+        link_type: ""           # leave empty; #{name} says what the link points at
         access: ""              # leave empty; #{name} adds why there is no public link
         one_liner: ""           # one sentence: what it is and who it is for
         stack: []               # real tools from the evidence, with versions where given
@@ -127,7 +128,7 @@ module Knowledge
       %w[stack highlights challenges_solved open_questions].each do |k|
         data[k] = Array(data[k]).map { |v| plain(v) }.reject(&:blank?)
       end
-      %w[role client status url access one_liner domain your_scope].each { |k| data[k] = plain(data[k]) }
+      %w[role client status url link_type access one_liner domain your_scope].each { |k| data[k] = plain(data[k]) }
       data["team_size"] = data["team_size"].to_s.strip.presence
 
       FIELDS.to_h { |k| [ k, data[k] ] }.reject { |_, v| v.blank? }.to_yaml.delete_prefix("---\n")

@@ -8,7 +8,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
 
   def check(body) = ProposalCheck.call(body, archetype: SHAPE, posting: posting)
 
-  def opening = "Duplicate invoices from webhook retries are the problem Ledgerline solved for its tenants (https://ledgerline.example.com/). "
+  def opening = "Duplicate invoices from webhook retries are the problem Ledgerline solved for its tenants (Live product: https://ledgerline.example.com/). "
 
   def filler = (%w[word] * 120).join(" ")
 
@@ -28,7 +28,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
 
   test "a project named without its link is sent back with the link to use" do
     failures = check("Duplicate invoices are what Ledgerline fixed. " + filler)[:failures]
-    assert_includes failures.join, "Ledgerline: https://ledgerline.example.com/"
+    assert_includes failures.join, "Ledgerline: Live product: https://ledgerline.example.com/"
   end
 
   test "a link that is not in the career files is rejected" do
@@ -55,7 +55,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
     body = opening + "Fieldkit too. " + "Like Ledgerline and Fieldkit, Ledgerline again. " + filler
     assert_empty check(body)[:failures].grep(/names \d+ projects/)
 
-    many = %w[Alpha Beta Gamma Delta].map { |n| CareerData::ProjectLink.new(name: n, aliases: [ n ], url: nil, access: "private") }
+    many = %w[Alpha Beta Gamma Delta].map { |n| CareerData::ProjectLink.new(name: n, aliases: [ n ], url: nil, access: "private", link_type: nil) }
     CareerData.instance.define_singleton_method(:project_links) { many }
     assert check(opening + "Alpha, Beta, Gamma and Delta. " + filler)[:failures].any? { |f| f.include?("names 4 projects") }
   ensure
@@ -75,7 +75,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
       result = ProposalGenerator.call(JobPosting.create!(upwork_id: SecureRandom.hex(4), title: "Billing", description: posting.description))
       prompt = calls.first[:prompt]
 
-      assert_includes prompt, "- Ledgerline: https://ledgerline.example.com/"
+      assert_includes prompt, "- Ledgerline: Live product: https://ledgerline.example.com/"
       assert_includes prompt, "- Fieldkit: Internal tool for a field-service company, not publicly accessible"
       assert_includes prompt, "write PITCH"
       assert_equal "Hiring for: invoices that stay correct.\nKept for the interview: the retry design.", result.meta["pitch"]
