@@ -81,4 +81,11 @@ class PitchsmithExamplesTest < ActiveSupport::TestCase
     assert_includes lines, "- WinAd (#{UnicodeBold.sans('WinAd')}): See more at: https://winthrop.example.com " \
                            "(the client's company website, not the product: say so in the entry)"
   end
+
+  test "a blank line inside an entry is closed up" do
+    part = ProposalSectioner::Section.new(label: "Examples", role: "portfolio",
+                                          body: "GetButler - Marketplace.\nStack included: Rails\n\nSee more at: https://app.getbutler.com/")
+    assert_equal "GetButler - Marketplace.\nStack included: Rails\nSee more at: https://app.getbutler.com/",
+                 ProposalAutofix.call([ part ]).sections.first.body
+  end
 end
