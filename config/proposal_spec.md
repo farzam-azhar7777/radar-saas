@@ -134,11 +134,10 @@ requirement, answer in one plain clause and move straight to the nearest real
 experience. No apology, no "I won't claim to be", and never an invitation to
 rule {{name}} out.
 
-**R7. Link every project you name, labelled for what it is.** Give each named
-project's own link from its project file once, with the label Radar gives for it
-(Live product, Company website, Case study, Code, Portfolio, or Website), so the
-client knows what they are opening. A company website is the client's site, not
-the product {{name}} built; never present it as the product. Never build or
+**R7. Link every project you name.** Give each named project's own link from
+its project file once, as "See more at: URL". When the link is the client's
+company website rather than the product {{name}} built, say so where the link is
+given; never present a company website as the product. Never build or
 guess a URL, never link a private repository, and never let the general
 portfolio link stand in for a project's own link. A project without a link gets
 its documented access note instead, said briefly. If the file gives neither,
@@ -279,17 +278,25 @@ Keep it short enough to be read in full.
 
 -----------------------------------------
 
-Examples of My Work
-[at most 2, plain text: project name and its labelled link]
+𝗘𝘅𝗮𝗺𝗽𝗹𝗲𝘀 𝗼𝗳 𝗠𝘆 𝗪𝗼𝗿𝗸
+[every project that maps to this post, most relevant first, one entry each]
 ```
 
 Name tools in the skills bullets only where the post asked for them, one or two
 per sentence, never a string of them.
 
-The examples block exists to give the links. A project the letter already
-explained gets its name and labelled link only; repeating what it did in other
-words adds length, not evidence. A project the letter did not mention gets one
-sentence on why it is relevant here, then its labelled link.
+Each entry in Examples of My Work, with a blank line between entries:
+
+```
+𝗣𝗿𝗼𝗷𝗲𝗰𝘁𝗡𝗮𝗺𝗲 - One to three sentences: what it is and what {{name}} built or led.
+Stack included: Tech, Tech, Tech
+See more at: https://the-project-link-from-its-file
+```
+
+Lead with the projects the letter cited, then add any other that maps to
+something specific the post asks for. Never one added for breadth. A project the
+letter already explained still gets its full entry, but the sentences say what
+the product is and {{name}}'s role, not the detail the letter gave.
 
 **Vary everything.** Wording, projects, the opening and the closing line change
 every time. Upwork fingerprints repeated text, and a client who has seen two of
@@ -349,8 +356,8 @@ Read the draft as the person who posted the job, then fix what fails.
   is there no sentence that strings their tools together?
 - Does it separate what they told you from what you would need to check, and
   does any recommendation wait on understanding their current system?
-- Does each link carry its label, and does the examples block add only links
-  for projects the letter already explained?
+- Does every project entry follow the Examples of My Work format, and does a
+  project the letter explained say something new there?
 - Is there a clear reason to reply?
 - Is every claim, name, number and link in the career files? This one is never
   traded away for any of the others.
@@ -370,6 +377,6 @@ Read the draft as the person who posted the job, then fix what fails.
 
 -----------------------------------------
 
-Examples of My Work
-[at most 2, only ones that map to this post, each with its labelled link]
+𝗘𝘅𝗮𝗺𝗽𝗹𝗲𝘀 𝗼𝗳 𝗠𝘆 𝗪𝗼𝗿𝗸
+[every project that maps to this post, one entry each]
 ```

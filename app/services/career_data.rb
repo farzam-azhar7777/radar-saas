@@ -99,9 +99,7 @@ class CareerData
     picked.filter_map { |entry, _| file_section("projects/#{entry['file']}") if entry["file"].present? }.join("\n\n")
   end
 
-  ProjectLink = Data.define(:name, :aliases, :url, :access, :link_type) do
-    def label = LINK_TYPES.fetch(link_type, "Website")
-  end
+  ProjectLink = Data.define(:name, :aliases, :url, :access, :link_type)
 
   # What a project's url points at, so a proposal can say what the client will
   # find there. Never guessed past the two cases a url settles on its own.

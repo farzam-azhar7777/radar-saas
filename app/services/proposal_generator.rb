@@ -41,7 +41,7 @@ class ProposalGenerator
     checks = check(body, shape)
     attempts = 1
 
-    if over_limit?(checks, shape) && (trim = ProposalAutofix.trim_projects(sections, limit: shape[:max_characters]))
+    if over_limit?(checks) && (trim = ProposalAutofix.trim_projects(sections))
       fixed.concat(trim.fixed)
       sections = trim.sections
       body = ProposalAssembler.call(sections)
@@ -129,7 +129,7 @@ class ProposalGenerator
 
   def check(body, shape) = ProposalCheck.call(body, archetype: shape, posting: @posting)
 
-  def over_limit?(checks, shape) = checks[:characters].to_i > shape[:max_characters]
+  def over_limit?(checks) = checks[:characters].to_i > ProposalCheck::MAX_CHARS
 
   def elapsed_ms = ((Time.current - @started) * 1000).to_i
 
@@ -180,13 +180,16 @@ class ProposalGenerator
   def character_budget(shape)
     <<~TXT.strip
 
-      CHARACTER LIMIT. Aim for #{TARGET_CHARS}, and never over #{shape[:max_characters]}: the screening
-      answers, the letter, the signature and the related projects block all count together. Radar sends
-      anything longer back to be cut. Short gets read.
+      CHARACTER LIMIT. Everything before Examples of My Work (the screening answers, the letter and the
+      signature) aims for #{TARGET_CHARS} and never goes over #{shape[:max_characters]}. The whole proposal,
+      Examples of My Work included, stays under Upwork's #{ProposalCheck::MAX_CHARS}. Radar sends anything
+      longer back to be cut. Short gets read.
       Bold Unicode costs TWO characters per glyph, so a heading of ten bold letters costs twenty.
-      Use bold for section headings only, never for whole sentences.
-      The related projects block gets at most #{MAX_PROJECTS} projects and about #{PROJECT_WORDS} words each.
+      Use bold for the Examples of My Work heading and project names only, never for sentences.
+      Examples of My Work gets one entry for every project that maps to something this post asks for,
+      most relevant first, about #{PROJECT_WORDS} words each. Never one added for breadth.
       It is the first thing to cut when space is tight, because the letter is what wins the job.
+      Radar drops the last entry when the whole proposal is too long.
     TXT
   end
 
@@ -194,10 +197,9 @@ class ProposalGenerator
   # to the limit is itself a sign nobody wrote it by hand.
   TARGET_CHARS = "1,500 to 2,200 characters".freeze
 
-  # The projects block was the only part of the proposal with no budget at all,
-  # and it grew to 172 words while the letter stayed honestly inside its range.
-  MAX_PROJECTS = 2
-  PROJECT_WORDS = 25
+  # One Pitchsmith entry: a one to three sentence description, the stack line
+  # and the link.
+  PROJECT_WORDS = 50
 
   # Openings echoed one another: 65 of 95 began "X is the closest thing to your
   # Y I've shipped". Showing the writer its recent openings is what lets it
@@ -321,9 +323,17 @@ class ProposalGenerator
     links = CareerData.instance.project_links
     return [] if links.empty?
 
-    lines = [ "", "PROJECT LINKS. When you name a project, give its link from here with its label, exactly as written " \
-                  "(\"Live product: https://...\"). Never any other URL for it, and never another reason for a missing link:" ]
-    lines + links.map { |p| "- #{p.name}: #{p.url ? "#{p.label}: #{p.url}" : p.access || 'no public link and no note; name it without one'}" }
+    lines = [ "", "PROJECT LINKS. When you name a project, give its link from here as \"See more at: URL\", and in " \
+                  "Examples of My Work write its name in the bold form given. Never any other URL for it, and never another " \
+                  "reason for a missing link:" ]
+    lines + links.map { |p| "- #{p.name} (#{UnicodeBold.sans(p.name)}): #{project_link(p)}" }
+  end
+
+  def project_link(project)
+    return project.access || "no public link and no note; name it without one" unless project.url
+
+    note = " (the client's company website, not the product: say so in the entry)" if project.link_type == "company"
+    "See more at: #{project.url}#{note}"
   end
 
   # Spec rule R11, made concrete. The check verifies the word afterwards; saying

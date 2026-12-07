@@ -14,7 +14,7 @@ class SeniorVoiceCheckTest < ActiveSupport::TestCase
 
   def filler = (%w[word] * 120).join(" ")
 
-  def link = "Live product: https://ledgerline.example.com/"
+  def link = "See more at: https://ledgerline.example.com/"
 
   def failing(body) = check(body)[:failures]
 
@@ -32,30 +32,18 @@ class SeniorVoiceCheckTest < ActiveSupport::TestCase
     assert_empty failing(opening + "The retries ran on Sidekiq and the charges on Stripe. " + link + " " + filler).grep(/strings/)
   end
 
-  test "Examples of My Work gives a project the letter explained its name and labelled link only" do
-    letter = opening + "It ran for three years. " + filler + "\n\nExamples of My Work\n\n"
-    repeat = letter + "Ledgerline - Multi-tenant Rails billing platform that stopped duplicate invoices for every tenant.\n#{link}\n\nRegards,\nFarzam"
-    assert failing(repeat).any? { |f| f.include?("describes Ledgerline again") }
-    assert_empty failing(letter + "Ledgerline\n#{link}\n\nRegards,\nFarzam").grep(/again/)
-  end
-
-  test "a project link carries its label" do
-    assert failing(opening + "https://ledgerline.example.com/ " + filler).any? { |f| f.include?("\"Live product: https://ledgerline.example.com/\"") }
-  end
-
   test "a confidentiality reason the project files do not give is invented" do
     assert failing(opening + link + " Fieldkit is under NDA. " + filler).any? { |f| f.include?("Never invent a confidentiality restriction") }
   end
 
-  test "a link without a type is labelled Website and flagged for review, the obvious types are read from the url" do
+  test "a link without a type is flagged for review, the obvious types are read from the url" do
     assert_equal "repository", CareerData.link_type_for("https://github.com/someone/thing", "")
     assert_nil CareerData.link_type_for("https://acme.example.com/", "")
     assert_equal "company", CareerData.link_type_for("https://acme.example.com/", "company")
 
     plain = CareerData::ProjectLink.new(name: "Acme", aliases: [ "Acme" ], url: "https://acme.example.com/", access: nil, link_type: nil)
-    assert_equal "Website", plain.label
     CareerData.instance.define_singleton_method(:project_links) { [ plain ] }
-    assert check("Acme handled billing (Website: https://acme.example.com/). " + filler)[:notes].any? { |n| n.include?("Set \"What the link is\" in Knowledge") }
+    assert check("Acme handled billing (See more at: https://acme.example.com/). " + filler)[:notes].any? { |n| n.include?("Set \"What the link is\" in Knowledge") }
   ensure
     CareerData.reload!
   end

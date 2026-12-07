@@ -200,7 +200,7 @@ class ProposalPlan
           {"requirement": "a requirement THEY listed, in their words",
            "evidence": "the gem, version, pattern or tool that proves they have done it"}
         ],
-        "projects": ["the 2 or 3 real products for the related-projects block, most relevant first"],
+        "projects": ["every real product that maps to something this post asks for, most relevant first"],
         "answers": [
           {"question": "their screening question", "answer_in_one_line": "the direct answer",
            "proof": "the one project and detail that backs it"}
@@ -217,8 +217,9 @@ class ProposalPlan
       Rules for the plan:
       - Name REAL client-facing products, never repo, folder or service names.
       - Never invent a project, number, client or date. If you did not read it in the files, leave it out.
-      - Every project appears in at most one of: the opening, the argument, the projects block.
-        Say so explicitly in each brief, so no two writers spend the same evidence twice.
+      - Every project appears in at most one of: the opening and the argument. Say so explicitly in
+        each brief, so no two writers spend the same evidence twice. The projects block lists the
+        letter's projects first, then any other that maps to something the post asks for.
       - "group" decides which writer takes the part. Parts that depend on each other most
         must share a group, because only they are written together.
         open = the opening and the list its hook promises.

@@ -22,7 +22,7 @@ class PlainProposalTest < ActiveSupport::TestCase
 
   test "going over the cap is a failure that says what to cut, and over 5000 only Upwork's limit is reported" do
     failures = check(letter(3_000))[:failures]
-    assert failures.any? { |f| f.start_with?("The proposal is 3000 characters, over the 2400") }, failures.inspect
+    assert failures.any? { |f| f.start_with?("The proposal before Examples of My Work is 3000 characters, over the 2400") }, failures.inspect
 
     failures = check(letter(5_200))[:failures]
     assert failures.any? { |f| f.include?("over Upwork's 5000 limit") }
