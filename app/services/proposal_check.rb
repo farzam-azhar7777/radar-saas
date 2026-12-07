@@ -106,7 +106,7 @@ class ProposalCheck
     failures << manufactured_hook
     failures << keyword_run
     failures << examples_repeat_letter
-    failures << unlabelled_project_links
+    failures << company_link_unexplained
     failures << invented_restriction
     failures.compact!
 
@@ -258,19 +258,24 @@ class ProposalCheck
 
   def projects = CareerData.instance.project_links
 
+  # NFKC reads the bold project names in Examples of My Work as plain letters.
   def named_in(text)
-    projects.select { |p| p.aliases.any? { |a| text.to_s.match?(/(?<![\w])#{Regexp.escape(a)}(?![\w])/) } }
+    plain = text.to_s.unicode_normalize(:nfkc)
+    projects.select { |p| p.aliases.any? { |a| plain.match?(/(?<![\w])#{Regexp.escape(a)}(?![\w])/) } }
   end
 
   def named = @named ||= named_in(@body)
 
   def max_projects = @has_questions ? 4 : 3
 
+  # Examples of My Work lists every project that maps to the post; the cap is on
+  # the letter, where a run of projects reads as a list instead of a choice.
   def too_many_projects
-    return nil if named.size <= max_projects
+    in_letter = named_in(@body.sub(examples, ""))
+    return nil if in_letter.size <= max_projects
 
-    "The proposal names #{named.size} projects (#{named.map(&:name).join(', ')}). That reads as a list, not a choice. " \
-    "Keep the #{max_projects - 1} or #{max_projects} that best answer what this client needs; the rest are for the interview."
+    "The letter names #{in_letter.size} projects (#{in_letter.map(&:name).join(', ')}). That reads as a list, not a choice. " \
+    "Keep the #{max_projects - 1} or #{max_projects} that best answer what this client needs; the rest can go in Examples of My Work."
   end
 
   def link_key(url) = url.to_s.downcase.sub(%r{\Ahttps?://}, "").sub(/\Awww\./, "").sub(/[.,;:)]+\z/, "").chomp("/")
@@ -282,7 +287,7 @@ class ProposalCheck
     return nil if missing.empty?
 
     "The proposal names #{missing.map(&:name).join(' and ')} without #{missing.one? ? 'its link' : 'their links'}. " \
-    "Give #{missing.map { |p| "#{p.name}: #{p.label}: #{p.url}" }.join(', ')} in the Examples of My Work block, or where the project first appears if there is no such block, so the client can look without searching."
+    "Give #{missing.map { |p| "#{p.name}: See more at: #{p.url}" }.join(', ')} in the Examples of My Work block, or where the project first appears if there is no such block, so the client can look without searching."
   end
 
   def known_links
@@ -346,26 +351,36 @@ class ProposalCheck
     @examples ||= @body.split(ProposalParts::EXAMPLES_HEADING_LINE, 2)[1].to_s.split(/^\s*Regards,?\s*$/i).first.to_s
   end
 
-  # The examples block is there for the links. A project the letter already
-  # explained, described again, is the same evidence twice.
+  # A project the letter explained still gets a full entry, but one that adds
+  # something. The same six words twice is the same evidence twice.
+  REPEAT_WORDS = 6
+
   def examples_repeat_letter
-    repeated = named_in(letter).filter_map do |project|
-      entry = examples.split(/\n\s*\n/).find { |e| named_in(e).include?(project) } or next
-      described = entry.lines.first.to_s.sub(%r{https?://\S+}, "").sub(project.label, "")
-      project.name if count(described.split(/\s+[-–:]\s+/, 2)[1]) > 6
+    said = word_runs(letter)
+    repeated = examples.split(/\n\s*\n/).filter_map do |entry|
+      project = named_in(entry).first or next
+      project.name if word_runs(entry).intersect?(said)
     end
     return nil if repeated.empty?
 
-    "Examples of My Work describes #{repeated.join(' and ')} again after the letter already did. For a project the letter " \
-    "explained, give only its name and labelled link."
+    "Examples of My Work repeats the letter's wording for #{repeated.join(' and ')}. Keep the entry, but say what the " \
+    "product is and what #{Profile.first_name} built there instead of the detail the letter already gave."
   end
 
-  def unlabelled_project_links
-    bare = named.select { |p| p.url && (line = @body.lines.find { |l| l.include?(p.url.chomp("/")) }) && !line.include?(p.label) }
-    return nil if bare.empty?
+  def word_runs(text)
+    text.to_s.unicode_normalize(:nfkc).downcase.scan(/[a-z0-9']+/).each_cons(REPEAT_WORDS).map { _1.join(" ") }.to_set
+  end
 
-    "#{bare.map { |p| "#{p.name}'s link" }.join(' and ')} #{bare.one? ? 'has' : 'have'} no label. Write it as " \
-    "#{bare.map { |p| "\"#{p.label}: #{p.url}\"" }.join(', ')} so the client knows what they are opening."
+  # "See more at" on a client's company website would pass it off as the product.
+  def company_link_unexplained
+    silent = named.select do |p|
+      block = p.link_type == "company" && p.url && @body.split(/\n\s*\n/).find { |b| b.include?(p.url.to_s.chomp("/")) }
+      block && !block.match?(/\bcompany\b/i)
+    end
+    return nil if silent.empty?
+
+    "#{silent.map(&:name).join(' and ')} #{silent.one? ? 'links' : 'link'} to the client's company website, not the product. " \
+    "Say so where the link is given, for example \"built for the client; the link is their company website\"."
   end
 
   RESTRICTION = /\b(?:NDA|non-?disclosure|confidential\w*|under (?:an? )?(?:agreement|contract) (?:that|which)|can(?:no|')t (?:share|show) (?:it|the code|a link))\b/i
@@ -382,8 +397,8 @@ class ProposalCheck
     untyped = named.select { |p| p.url && p.link_type.nil? }
     return nil if untyped.empty?
 
-    "#{untyped.map(&:name).join(' and ')} #{untyped.one? ? 'is' : 'are'} labelled \"Website\" because the link type is not set. " \
-    "Set \"What the link is\" in Knowledge so the label is accurate."
+    "#{untyped.map(&:name).join(' and ')} #{untyped.one? ? 'has' : 'have'} no link type set. Set \"What the link is\" in " \
+    "Knowledge so Radar can tell a company website from the product."
   end
 
   # A list of questions reads as an interview he is conducting. One question,
@@ -441,12 +456,15 @@ class ProposalCheck
     "saves twice what it looks like."
   end
 
+  # Examples of My Work is outside the read-in-full cap: it is a list of links the
+  # client scans, and Upwork's own limit still covers the whole proposal.
   def over_length_cap
     cap = @archetype[:max_characters]
-    return nil if cap.nil? || characters <= cap || characters > MAX_CHARS
+    read = characters - self.class.characters(examples)
+    return nil if cap.nil? || read <= cap || characters > MAX_CHARS
 
-    "The proposal is #{characters} characters, over the #{cap} that gets read in full. Cut at least #{characters - cap + 100}: " \
-      "drop the projects block first, then shorten the answers, then take tool names and repeated proof out of the letter."
+    "The proposal before Examples of My Work is #{read} characters, over the #{cap} that gets read in full. Cut at least " \
+      "#{read - cap + 100}: shorten the answers first, then take tool names and repeated proof out of the letter."
   end
 
   # When the questions were in the description rather than Upwork's own fields,

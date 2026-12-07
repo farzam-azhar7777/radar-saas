@@ -8,7 +8,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
 
   def check(body) = ProposalCheck.call(body, archetype: SHAPE, posting: posting)
 
-  def opening = "Duplicate invoices from webhook retries are the problem Ledgerline solved for its tenants (Live product: https://ledgerline.example.com/). "
+  def opening = "Duplicate invoices from webhook retries are the problem Ledgerline solved for its tenants (See more at: https://ledgerline.example.com/). "
 
   def filler = (%w[word] * 120).join(" ")
 
@@ -28,7 +28,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
 
   test "a project named without its link is sent back with the link to use" do
     failures = check("Duplicate invoices are what Ledgerline fixed. " + filler)[:failures]
-    assert_includes failures.join, "Ledgerline: Live product: https://ledgerline.example.com/"
+    assert_includes failures.join, "Ledgerline: See more at: https://ledgerline.example.com/"
   end
 
   test "a link that is not in the career files is rejected" do
@@ -75,8 +75,8 @@ class CommercialProposalTest < ActiveSupport::TestCase
       result = ProposalGenerator.call(JobPosting.create!(upwork_id: SecureRandom.hex(4), title: "Billing", description: posting.description))
       prompt = calls.first[:prompt]
 
-      assert_includes prompt, "- Ledgerline: Live product: https://ledgerline.example.com/"
-      assert_includes prompt, "- Fieldkit: Internal tool for a field-service company, not publicly accessible"
+      assert_includes prompt, "- Ledgerline (𝗟𝗲𝗱𝗴𝗲𝗿𝗹𝗶𝗻𝗲): See more at: https://ledgerline.example.com/"
+      assert_includes prompt, "- Fieldkit (𝗙𝗶𝗲𝗹𝗱𝗸𝗶𝘁): Internal tool for a field-service company, not publicly accessible"
       assert_includes prompt, "write PITCH"
       assert_equal "Hiring for: invoices that stay correct.\nKept for the interview: the retry design.", result.meta["pitch"]
       assert_not_includes result.body, "PITCH"

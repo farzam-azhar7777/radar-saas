@@ -34,11 +34,12 @@ class CharacterBudgetTest < ActiveSupport::TestCase
       "CHARACTER LIMIT"
   end
 
-  test "the projects block is given a budget, because it had none" do
+  test "Examples of My Work is given a budget per entry and is the part Radar trims" do
     text = prompt_for(posting)
 
-    assert_match(/at most #{ProposalGenerator::MAX_PROJECTS} projects/, text)
-    assert_includes text, ProposalGenerator::PROJECT_WORDS.to_s
+    assert_includes text, "one entry for every project that maps to something this post asks for"
+    assert_includes text, "about #{ProposalGenerator::PROJECT_WORDS} words each"
+    assert_includes text, "Radar drops the last entry when the whole proposal is too long"
   end
 
   # Told to aim for 4600, proposals averaged 3,954 characters, and that length

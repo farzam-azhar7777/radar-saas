@@ -142,10 +142,10 @@ class ParallelProposalWriter
       "A defined next step, their availability and response time, then the signature block. Low friction: make " \
       "replying easy. Never a stock sign-off."
     when "portfolio"
-      "The related projects block, using exactly the projects the plan chose, most relevant first. Each one: " \
-      "title, one line of what it is, \"Created using ...\", \"See more at: URL\". At most " \
-      "#{ProposalGenerator::MAX_PROJECTS}, about #{ProposalGenerator::PROJECT_WORDS} words each. This is the " \
-      "first thing cut when space is tight, so keep it tight already."
+      "Examples of My Work, using exactly the projects the plan chose, most relevant first. Each one: the bold " \
+      "name, \" - \", one to three sentences on what it is and what #{Profile.first_name} built, then \"Stack included: ...\" " \
+      "and \"See more at: URL\" on their own lines. About #{ProposalGenerator::PROJECT_WORDS} words each. For a project " \
+      "the letter explained, say what the product is and the role, not the detail the letter gave."
     when "answers"
       "These are read before the letter, so they set the tone. Answer the actual question in the first " \
       "sentence, in prose, the way they would say it out loud. #{ProposalArchetype::ANSWER_WORDS.min} to " \
