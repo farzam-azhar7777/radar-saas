@@ -18,8 +18,7 @@ export default class extends Controller {
     // this on does not announce a day of old proposals at once.
     const written = localStorage.getItem("radar.seenWritten")
     this.seenWritten = written === null ? null : new Set(JSON.parse(written))
-    this.readyItems = JSON.parse(localStorage.getItem("radar.readyBanners") || "[]")
-    this.renderReady()
+    localStorage.removeItem("radar.readyBanners")
     this.baseTitle = document.title
     this.render()
     this.poll()
@@ -115,15 +114,12 @@ export default class extends Controller {
     } else {
       written.filter((w) => !this.seenWritten.has(w.id)).forEach((w) => {
         this.seenWritten.add(w.id)
-        this.readyItems = this.readyItems.filter((r) => r.url !== w.url)
-        this.readyItems.unshift({ id: w.id, title: w.title, url: w.url, readiness: w.readiness })
         this.announceWritten(w)
       })
     }
 
     localStorage.setItem("radar.seenWritten", JSON.stringify([...this.seenWritten].slice(-200)))
-    this.saveReady()
-    this.renderReady()
+    this.renderReady(written)
   }
 
   announceWritten(item) {
@@ -137,37 +133,34 @@ export default class extends Controller {
     n.onclick = () => { window.focus(); window.location = item.url }
   }
 
-  // Opening the job counts as seeing it, so the banner does not follow him
-  // onto the very page it points at.
-  renderReady() {
+  // One row per job, newest first. The server decides what is still unseen;
+  // being on the job's own page counts as seeing it.
+  renderReady(written) {
     if (!this.hasReadyTarget || !this.hasReadyRowTarget) return
 
     const here = window.location.pathname
-    if (this.readyItems.some((r) => r.url === here)) {
-      this.readyItems = this.readyItems.filter((r) => r.url !== here)
-      this.saveReady()
-    }
+    const items = written.filter((w, i) => written.findIndex((o) => o.url === w.url) === i)
+    items.filter((item) => item.url === here).forEach((item) => this.sendReady(item.banner_url, "PATCH"))
 
-    this.readyTarget.replaceChildren(...this.readyItems.slice(0, 5).map((item) => {
+    this.readyTarget.replaceChildren(...items.filter((item) => item.url !== here).slice(0, 5).map((item) => {
       const row = this.readyRowTarget.content.firstElementChild.cloneNode(true)
       const link = row.querySelector('[data-field="link"]')
       link.textContent = item.title
       link.href = item.url
       row.querySelector('[data-field="readiness"]').textContent = item.readiness
-      row.querySelector('[data-field="dismiss"]').addEventListener("click", () => this.dismissReady(item.url))
+      row.querySelector('[data-field="dismiss"]').addEventListener("click", () => {
+        row.remove()
+        this.readyTarget.hidden = this.readyTarget.childElementCount === 0
+        this.sendReady(item.banner_url, "DELETE")
+      })
       return row
     }))
-    this.readyTarget.hidden = this.readyItems.length === 0
+    this.readyTarget.hidden = this.readyTarget.childElementCount === 0
   }
 
-  dismissReady(url) {
-    this.readyItems = this.readyItems.filter((r) => r.url !== url)
-    this.saveReady()
-    this.renderReady()
-  }
-
-  saveReady() {
-    localStorage.setItem("radar.readyBanners", JSON.stringify(this.readyItems.slice(0, 20)))
+  sendReady(url, method) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content
+    fetch(url, { method, headers: { "X-CSRF-Token": token }, credentials: "same-origin" }).catch(() => {})
   }
 
   // A hot job was announced and then the proposal never arrived. That silence
