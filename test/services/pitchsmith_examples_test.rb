@@ -51,6 +51,15 @@ class PitchsmithExamplesTest < ActiveSupport::TestCase
     assert failing("#{names.join(', ')}. #{proposal}").any? { |f| f.include?("The letter names 5 projects") }
   end
 
+  test "a project with no public link is left out of Examples of My Work" do
+    projects(project("Ledgerline", url: "https://ledgerline.example.com/"),
+             CareerData::ProjectLink.new(name: "Fieldkit", aliases: [ "Fieldkit" ], url: nil, access: "Internal tool", link_type: nil))
+
+    listed = "#{UnicodeBold.sans('Fieldkit')} - Dispatch tool for a field-service company.\nStack included: Ruby on Rails"
+    assert failing(proposal(ledgerline, listed)).any? { |f| f.include?("lists Fieldkit with no public link") }
+    assert_empty failing("Fieldkit handled dispatch. " + proposal(ledgerline)).grep(/no public link/)
+  end
+
   test "a client's company website is called that where it is linked" do
     projects(project("WinAd", url: "https://winthrop.example.com", link_type: "company"))
 

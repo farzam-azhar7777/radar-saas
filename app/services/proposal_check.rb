@@ -107,6 +107,7 @@ class ProposalCheck
     failures << keyword_run
     failures << examples_repeat_letter
     failures << company_link_unexplained
+    failures << unlinked_examples
     failures << invented_restriction
     failures.compact!
 
@@ -369,6 +370,16 @@ class ProposalCheck
 
   def word_runs(text)
     text.to_s.unicode_normalize(:nfkc).downcase.scan(/[a-z0-9']+/).each_cons(REPEAT_WORDS).map { _1.join(" ") }.to_set
+  end
+
+  # Examples of My Work is the place to click through; an entry with nothing to
+  # open is padding.
+  def unlinked_examples
+    unlinked = named_in(examples).reject(&:url)
+    return nil if unlinked.empty?
+
+    "Examples of My Work lists #{unlinked.map(&:name).join(' and ')} with no public link. Leave #{unlinked.one? ? 'it' : 'them'} " \
+    "out of the block; the letter can still mention #{unlinked.one? ? 'it' : 'them'} where it matters."
   end
 
   # "See more at" on a client's company website would pass it off as the product.
