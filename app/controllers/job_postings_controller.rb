@@ -42,6 +42,7 @@ class JobPostingsController < ApplicationController
   end
 
   def show
+    @posting.proposals_seen!
     @proposal = @posting.latest_proposal
     @versions = @posting.proposals
     @templates = CareerData.instance.templates

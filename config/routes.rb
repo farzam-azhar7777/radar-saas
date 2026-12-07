@@ -13,6 +13,7 @@ Rails.application.routes.draw do
       post :promote
       patch :template
     end
+    resource :ready_banner, only: %i[update destroy]
     resources :messages, only: %i[create update destroy] do
       collection do
         post :redraft

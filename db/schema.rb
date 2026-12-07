@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_113422) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_122935) do
   create_table "api_usages", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "on", null: false
@@ -92,6 +92,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_113422) do
     t.datetime "published_at"
     t.string "rate_proposed"
     t.json "raw_payload", default: {}
+    t.datetime "ready_banner_closed_at"
     t.datetime "refreshed_at"
     t.text "reply_error"
     t.datetime "reply_queued_at"
@@ -281,6 +282,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_113422) do
     t.text "feedback"
     t.datetime "generated_at"
     t.integer "job_posting_id", null: false
+    t.datetime "seen_at"
     t.string "template_name"
     t.datetime "updated_at", null: false
     t.integer "version", default: 1, null: false

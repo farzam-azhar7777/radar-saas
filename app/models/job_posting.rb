@@ -88,6 +88,15 @@ class JobPosting < ApplicationRecord
     latest_proposal&.body.present?
   end
 
+  # The "Proposal ready" banner. Opening the job sees what is written so far;
+  # closing the banner means no banner for this job again.
+  def proposals_seen! = proposals.where(seen_at: nil).update_all(seen_at: Time.current)
+
+  def close_ready_banner!
+    proposals_seen!
+    update_column(:ready_banner_closed_at, Time.current)
+  end
+
   # Competition pressure: applicants per hour since posting. The single most
   # decision-relevant number when bidding, and the thing the inbox leads with.
   def applicants_per_hour

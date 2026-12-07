@@ -21,13 +21,16 @@ class AlertsController < ApplicationController
           write_url: alert_write_path(p, token: AlertActionsController.token_for(p, "write")),
           dismiss_url: alert_dismiss_path(p, token: AlertActionsController.token_for(p, "dismiss")) }
       },
-      # Every proposal a generation produced, auto-written or asked for. Not a
-      # one-part rewrite: he pressed that button and is looking at the result.
-      written: Proposal.where(created_at: WRITTEN_WINDOW.ago..).includes(:job_posting)
-                       .order(created_at: :desc).limit(LIMIT).reject(&:part_rewrite?)
+      # Every proposal a generation produced, auto-written or asked for, until it
+      # is seen. Not a one-part rewrite: he pressed that button and is looking
+      # at the result. Never for a job applied to, passed on or closed.
+      written: Proposal.where(created_at: WRITTEN_WINDOW.ago.., seen_at: nil)
+                       .joins(:job_posting).merge(JobPosting.where(ready_banner_closed_at: nil).where.not(status: %w[applied dismissed]))
+                       .includes(:job_posting).order(created_at: :desc).limit(LIMIT).reject(&:part_rewrite?)
                        .map { |p|
                          { id: p.id, version: p.version, title: p.job_posting.title,
-                           url: job_posting_path(p.job_posting), readiness: p.readiness, to_fix: p.to_fix.size }
+                           url: job_posting_path(p.job_posting), banner_url: job_posting_ready_banner_path(p.job_posting),
+                           readiness: p.readiness, to_fix: p.to_fix.size }
                        },
       failed: JobPosting.where(status: "generation_failed")
                         .where(updated_at: GenerationHealth::WINDOW.ago..)
