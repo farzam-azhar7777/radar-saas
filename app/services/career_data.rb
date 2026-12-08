@@ -85,18 +85,37 @@ class CareerData
   # call was spending most of its time doing.
   RELEVANT_PROJECTS = 6
 
-  def projects_for(posting)
-    wanted = "#{posting.title} #{posting.description} #{Array(posting.skills).join(' ')}".downcase
-
-    ranked = index_entries.map { |entry|
-      terms = (Array(entry["tags"]) + Array(entry["relevance"])).map { |t| t.to_s.downcase.tr("-", " ") }
-      [ entry, terms.count { |t| t.present? && wanted.include?(t) } ]
-    }
-
-    picked = ranked.sort_by { |_, score| -score }.first(RELEVANT_PROJECTS).select { |_, score| score.positive? }
+  def projects_for(posting, shown: [], random: Random.new)
+    ranked = ranked_for(posting, shown: shown, random: random)
+    picked = ranked.select { |_, score| score.positive? }.first(RELEVANT_PROJECTS)
     picked = ranked.first(3) if picked.empty?
 
     picked.filter_map { |entry, _| file_section("projects/#{entry['file']}") if entry["file"].present? }.join("\n\n")
+  end
+
+  # The linked projects Examples of My Work should draw on, in the order to
+  # prefer. The same fixed order sent the same four projects to every similar
+  # job, so close matches are shuffled and recently shown ones move back.
+  def example_candidates(posting, shown: [], random: Random.new)
+    linked = project_links.select(&:url).index_by(&:name)
+    ranked_for(posting, shown: shown, random: random)
+      .filter_map { |entry, score| linked[entry["name"]] if score.positive? }.first(RELEVANT_PROJECTS)
+  end
+
+  # Fit first: a tag most projects share ("rails") says little, one only two
+  # share says a lot. Then a shuffle of up to 20% either way, so near ties
+  # change order, and a step back for each recent proposal that showed it, so
+  # a clear best match stays but repeats stop.
+  def ranked_for(posting, shown:, random:)
+    wanted = "#{posting.title} #{posting.description} #{Array(posting.skills).join(' ')}".downcase
+    terms = index_entries.to_h { |e| [ e, (Array(e["tags"]) + Array(e["relevance"])).map { |t| t.to_s.downcase.tr("-", " ") }.compact_blank.uniq ] }
+    spread = terms.values.flatten.tally
+    times_shown = shown.tally
+
+    terms.map { |entry, list|
+      fit = list.sum { |t| wanted.match?(/(?<![a-z0-9])#{Regexp.escape(t)}(?![a-z0-9])/) ? 1.0 / spread[t] : 0 }
+      [ entry, fit * random.rand(0.8..1.2) / (1 + 0.25 * times_shown[entry["name"]].to_i) ]
+    }.sort_by { |_, score| -score }
   end
 
   ProjectLink = Data.define(:name, :aliases, :url, :access, :link_type)

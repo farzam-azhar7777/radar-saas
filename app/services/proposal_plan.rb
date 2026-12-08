@@ -123,7 +123,9 @@ class ProposalPlan
     parts << CareerData.instance.briefing
     parts << ""
     parts << "THE PROJECTS THAT MATCH THIS JOB, IN FULL"
-    parts << CareerData.instance.projects_for(@posting)
+    parts << CareerData.instance.projects_for(@posting, shown: recently_shown)
+    parts << ""
+    parts += examples_order
     parts << ""
     parts << spec
     parts << ""
@@ -182,6 +184,20 @@ class ProposalPlan
     parts << "---"
     parts << schema
     parts.join("\n")
+  end
+
+  def recently_shown = @recently_shown ||= ProposalCheck.recent_projects(@posting)
+
+  # Without an order of its own the plan reached for the same few projects on
+  # every similar job. Radar settles fit and variety; the plan keeps the say on
+  # whether each one maps to this post.
+  def examples_order
+    picks = CareerData.instance.example_candidates(@posting, shown: recently_shown)
+    return [] if picks.empty?
+
+    [ "EXAMPLES OF MY WORK ORDER. After the letter's own linked projects, fill \"projects\" from this list in this " \
+      "order, skipping any that does not map to something this post asks for. It already favours projects recent " \
+      "proposals did not show:", *picks.map { |p| "- #{p.name}" } ]
   end
 
   def schema
