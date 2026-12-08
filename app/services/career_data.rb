@@ -102,6 +102,8 @@ class CareerData
     project_links.select(&:url).shuffle(random: random).map { |link| [ link, times[link.name].to_i ] }
   end
 
+  def self.shown_note(times) = times.zero? ? "not in the last proposals" : "named in #{times} of the last #{ProposalCheck::RECENT_EXAMPLES}"
+
   # Tag matches first, then a shuffle of up to 20% either way so near ties
   # change order, and a step back for each recent proposal that named it, so a
   # clear best match stays but the full files handed over vary.

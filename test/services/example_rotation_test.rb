@@ -60,4 +60,18 @@ class ExampleRotationTest < ActiveSupport::TestCase
     assert_includes prompt, "- Teach (not in the last proposals)"
     assert_not_includes prompt, "- Nexa"
   end
+
+  # Live proposals are written in one pass, not planned, so the writer's own
+  # prompt has to carry the same counts.
+  test "the one-pass writer sees the same counts, with unlinked projects after" do
+    earlier = JobPosting.create!(upwork_id: "rot-#{SecureRandom.hex(3)}", title: "Earlier", status: "matched", score: 80)
+    earlier.proposals.create!(version: 1, body: "On Teach I built the payouts.", generated_at: Time.current)
+    post = JobPosting.create!(upwork_id: "rot-#{SecureRandom.hex(3)}", title: "Rails marketplace", description: "Stripe payouts.",
+                              status: "matched", score: 80)
+
+    prompt = ProposalGenerator.new(post).send(:prompt, ProposalArchetype.new(post).call)
+    assert_includes prompt, "- Teach (#{UnicodeBold.sans('Teach')}): See more at: https://teach.example.com [named in 1 of the last #{ProposalCheck::RECENT_EXAMPLES}]"
+    assert_includes prompt, "- Butler (#{UnicodeBold.sans('Butler')}): See more at: https://butler.example.com [not in the last proposals]"
+    assert_operator prompt.index("- Nexa"), :>, prompt.index("- Butler")
+  end
 end

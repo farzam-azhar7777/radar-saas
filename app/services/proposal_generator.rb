@@ -323,10 +323,18 @@ class ProposalGenerator
     links = CareerData.instance.project_links
     return [] if links.empty?
 
+    picks = CareerData.instance.example_candidates(shown: ProposalCheck.recent_projects(@posting))
     lines = [ "", "PROJECT LINKS. When you name a project, give its link from here as \"See more at: URL\", and in " \
                   "Examples of My Work write its name in the bold form given. Never any other URL for it, and never another " \
-                  "reason for a missing link:" ]
-    lines + links.map { |p| "- #{p.name} (#{UnicodeBold.sans(p.name)}): #{project_link(p)}" }
+                  "reason for a missing link. The linked ones come in a fresh order each time with how often recent " \
+                  "proposals named them: choose by fit to this post, and when two fit about equally, take the one shown " \
+                  "less, so similar jobs do not get the same block. Never add one that does not fit just to vary it:" ]
+    lines + picks.map { |link, times| link_line(link, times) } + links.reject(&:url).map { |p| link_line(p) }
+  end
+
+  def link_line(project, times = nil)
+    recent = " [#{CareerData.shown_note(times)}]" if times
+    "- #{project.name} (#{UnicodeBold.sans(project.name)}): #{project_link(project)}#{recent}"
   end
 
   def project_link(project)

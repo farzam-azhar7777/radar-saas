@@ -198,7 +198,7 @@ class ProposalPlan
       "particular order here. Choose by fit to this post, most relevant first, as many as map to what it asks for. " \
       "When two fit about equally, take the one recent proposals showed less, so similar jobs do not get the same " \
       "block. Never add one that does not fit just to vary it:",
-      *picks.map { |link, times| "- #{link.name} (#{times.zero? ? 'not in the last proposals' : "named in #{times} of the last #{ProposalCheck::RECENT_EXAMPLES}"})" } ]
+      *picks.map { |link, times| "- #{link.name} (#{CareerData.shown_note(times)})" } ]
   end
 
   def schema

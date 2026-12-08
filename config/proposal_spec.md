@@ -288,7 +288,7 @@ per sentence, never a string of them.
 Each entry in Examples of My Work, with a blank line between entries:
 
 ```
-𝗣𝗿𝗼𝗷𝗲𝗰𝘁𝗡𝗮𝗺𝗲 - One to three sentences: what it is and what {{name}} built or led.
+𝗣𝗿𝗼𝗷𝗲𝗰𝘁𝗡𝗮𝗺𝗲 - One to three sentences: what it is and what I built or led, in the first person.
 Stack included: Tech, Tech, Tech
 See more at: https://the-project-link-from-its-file
 ```

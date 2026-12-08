@@ -376,7 +376,7 @@ class ProposalCheck
     return nil if repeated.empty?
 
     "Examples of My Work repeats the letter's wording for #{repeated.join(' and ')}. Keep the entry, but say what the " \
-    "product is and what #{Profile.first_name} built there instead of the detail the letter already gave."
+    "product is and what I built there instead of the detail the letter already gave."
   end
 
   def word_runs(text)
