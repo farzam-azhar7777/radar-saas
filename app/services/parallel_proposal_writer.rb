@@ -142,7 +142,8 @@ class ParallelProposalWriter
       "A defined next step, their availability and response time, then the signature block. Low friction: make " \
       "replying easy. Never a stock sign-off."
     when "portfolio"
-      "Examples of My Work, using exactly the projects the plan chose, most relevant first. Each one: the bold " \
+      "Examples of My Work, using exactly the projects the plan chose, most relevant first, and only ones with a " \
+      "public link. Each one: the bold " \
       "name, \" - \", one to three sentences on what it is and what #{Profile.first_name} built, then \"Stack included: ...\" " \
       "and \"See more at: URL\" on their own lines. About #{ProposalGenerator::PROJECT_WORDS} words each. For a project " \
       "the letter explained, say what the product is and the role, not the detail the letter gave."

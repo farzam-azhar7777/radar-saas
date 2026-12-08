@@ -293,8 +293,10 @@ Stack included: Tech, Tech, Tech
 See more at: https://the-project-link-from-its-file
 ```
 
-Lead with the projects the letter cited, then add any other that maps to
-something specific the post asks for. Never one added for breadth. A project the
+Only projects with a public link from their file are listed; one without a
+link may be named in the letter but never gets an entry. Lead with the
+projects the letter cited, then add any other that maps to something specific
+the post asks for. Never one added for breadth. A project the
 letter already explained still gets its full entry, but the sentences say what
 the product is and {{name}}'s role, not the detail the letter gave.
 

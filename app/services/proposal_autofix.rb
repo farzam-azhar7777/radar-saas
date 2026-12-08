@@ -15,6 +15,8 @@ module ProposalAutofix
   # break, which reads the same with a spaced hyphen.
   RANGE_DASH = /(?<=\d)[—–](?=\d)/
   CLAUSE_DASH = /[ \t]*[—–][ \t]*/
+  # A blank line inside an Examples of My Work entry splits it in two.
+  ENTRY_GAP = /^(Stack included:[^\n]*)\n[ \t]*\n+(?=See more at:)/
 
   module_function
 
@@ -38,6 +40,8 @@ module ProposalAutofix
         unbolded += n
         preview_left -= used
       end
+
+      body = body.gsub(ENTRY_GAP, "\\1\n") if s.role.to_s == "portfolio"
 
       ProposalSectioner::Section.new(label: s.label, role: s.role, body: body)
     end

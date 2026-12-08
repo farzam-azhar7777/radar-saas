@@ -330,7 +330,9 @@ class ProposalGenerator
   end
 
   def project_link(project)
-    return project.access || "no public link and no note; name it without one" unless project.url
+    unless project.url
+      return "no public link (#{project.access || 'no note'}); it may be named in the letter, never listed in Examples of My Work"
+    end
 
     note = " (the client's company website, not the product: say so in the entry)" if project.link_type == "company"
     "See more at: #{project.url}#{note}"

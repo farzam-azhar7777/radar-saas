@@ -200,7 +200,7 @@ class ProposalPlan
           {"requirement": "a requirement THEY listed, in their words",
            "evidence": "the gem, version, pattern or tool that proves they have done it"}
         ],
-        "projects": ["every real product that maps to something this post asks for, most relevant first"],
+        "projects": ["every real product with a public link that maps to something this post asks for, most relevant first"],
         "answers": [
           {"question": "their screening question", "answer_in_one_line": "the direct answer",
            "proof": "the one project and detail that backs it"}

@@ -76,7 +76,7 @@ class CommercialProposalTest < ActiveSupport::TestCase
       prompt = calls.first[:prompt]
 
       assert_includes prompt, "- Ledgerline (𝗟𝗲𝗱𝗴𝗲𝗿𝗹𝗶𝗻𝗲): See more at: https://ledgerline.example.com/"
-      assert_includes prompt, "- Fieldkit (𝗙𝗶𝗲𝗹𝗱𝗸𝗶𝘁): Internal tool for a field-service company, not publicly accessible"
+      assert_includes prompt, "- Fieldkit (𝗙𝗶𝗲𝗹𝗱𝗸𝗶𝘁): no public link (Internal tool for a field-service company, not publicly accessible); it may be named in the letter, never listed in Examples of My Work"
       assert_includes prompt, "write PITCH"
       assert_equal "Hiring for: invoices that stay correct.\nKept for the interview: the retry design.", result.meta["pitch"]
       assert_not_includes result.body, "PITCH"
