@@ -93,27 +93,25 @@ class CareerData
     picked.filter_map { |entry, _| file_section("projects/#{entry['file']}") if entry["file"].present? }.join("\n\n")
   end
 
-  # The linked projects Examples of My Work should draw on, in the order to
-  # prefer. The same fixed order sent the same four projects to every similar
-  # job, so close matches are shuffled and recently shown ones move back.
-  def example_candidates(posting, shown: [], random: Random.new)
-    linked = project_links.select(&:url).index_by(&:name)
-    ranked_for(posting, shown: shown, random: random)
-      .filter_map { |entry, score| linked[entry["name"]] if score.positive? }.first(RELEVANT_PROJECTS)
+  # Every project Examples of My Work may list, in a fresh order each time,
+  # with how many recent proposals named it. Which ones fit is the planner's
+  # call, since it reads the post; a fixed order and no memory of earlier
+  # proposals is what sent the same four projects to every similar job.
+  def example_candidates(shown: [], random: Random.new)
+    times = shown.tally
+    project_links.select(&:url).shuffle(random: random).map { |link| [ link, times[link.name].to_i ] }
   end
 
-  # Fit first: a tag most projects share ("rails") says little, one only two
-  # share says a lot. Then a shuffle of up to 20% either way, so near ties
-  # change order, and a step back for each recent proposal that showed it, so
-  # a clear best match stays but repeats stop.
+  # Tag matches first, then a shuffle of up to 20% either way so near ties
+  # change order, and a step back for each recent proposal that named it, so a
+  # clear best match stays but the full files handed over vary.
   def ranked_for(posting, shown:, random:)
     wanted = "#{posting.title} #{posting.description} #{Array(posting.skills).join(' ')}".downcase
-    terms = index_entries.to_h { |e| [ e, (Array(e["tags"]) + Array(e["relevance"])).map { |t| t.to_s.downcase.tr("-", " ") }.compact_blank.uniq ] }
-    spread = terms.values.flatten.tally
     times_shown = shown.tally
 
-    terms.map { |entry, list|
-      fit = list.sum { |t| wanted.match?(/(?<![a-z0-9])#{Regexp.escape(t)}(?![a-z0-9])/) ? 1.0 / spread[t] : 0 }
+    index_entries.map { |entry|
+      terms = (Array(entry["tags"]) + Array(entry["relevance"])).map { |t| t.to_s.downcase.tr("-", " ") }
+      fit = terms.count { |t| t.present? && wanted.include?(t) }
       [ entry, fit * random.rand(0.8..1.2) / (1 + 0.25 * times_shown[entry["name"]].to_i) ]
     }.sort_by { |_, score| -score }
   end

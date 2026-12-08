@@ -188,16 +188,17 @@ class ProposalPlan
 
   def recently_shown = @recently_shown ||= ProposalCheck.recent_projects(@posting)
 
-  # Without an order of its own the plan reached for the same few projects on
-  # every similar job. Radar settles fit and variety; the plan keeps the say on
-  # whether each one maps to this post.
+  # Left to itself the plan reached for the same few projects on every similar
+  # job. It still judges fit; this tells it what recent proposals already used.
   def examples_order
-    picks = CareerData.instance.example_candidates(@posting, shown: recently_shown)
+    picks = CareerData.instance.example_candidates(shown: recently_shown)
     return [] if picks.empty?
 
-    [ "EXAMPLES OF MY WORK ORDER. After the letter's own linked projects, fill \"projects\" from this list in this " \
-      "order, skipping any that does not map to something this post asks for. It already favours projects recent " \
-      "proposals did not show:", *picks.map { |p| "- #{p.name}" } ]
+    [ "EXAMPLES OF MY WORK CANDIDATES. Only these have a public link, so \"projects\" lists only these, in no " \
+      "particular order here. Choose by fit to this post, most relevant first, as many as map to what it asks for. " \
+      "When two fit about equally, take the one recent proposals showed less, so similar jobs do not get the same " \
+      "block. Never add one that does not fit just to vary it:",
+      *picks.map { |link, times| "- #{link.name} (#{times.zero? ? 'not in the last proposals' : "named in #{times} of the last #{ProposalCheck::RECENT_EXAMPLES}"})" } ]
   end
 
   def schema

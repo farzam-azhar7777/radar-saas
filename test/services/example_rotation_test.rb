@@ -12,51 +12,52 @@ class ExampleRotationTest < ActiveSupport::TestCase
     CareerData::ProjectLink.new(name: name, aliases: [ name ], url: url, access: nil, link_type: "product")
 
   setup do
-    entries = [ entry("Butler", %w[rails stripe marketplace]), entry("Yogi", %w[rails stripe]),
-                entry("Teach", %w[rails stripe marketplace]), entry("Nexa", %w[rails marketplace stripe]),
-                entry("Poems", %w[python poetry]) ]
-    links = [ link("Butler"), link("Yogi"), link("Teach"), link("Nexa", nil), link("Poems") ]
+    entries = [ entry("Butler", %w[rails stripe marketplace]), entry("Teach", %w[rails stripe marketplace]),
+                entry("Yogi", %w[rails]), entry("Poems", %w[python poetry]) ]
+    links = [ link("Butler"), link("Teach"), link("Yogi"), link("Nexa", nil) ]
     CareerData.instance.define_singleton_method(:index_entries) { entries }
     CareerData.instance.define_singleton_method(:project_links) { links }
   end
 
   teardown { CareerData.reload! }
 
-  def candidates(seed, shown: []) = CareerData.instance.example_candidates(posting, shown: shown, random: Random.new(seed)).map(&:name)
+  def candidates(seed, shown: []) = CareerData.instance.example_candidates(shown: shown, random: Random.new(seed))
 
-  test "only linked projects that fit the post are offered" do
-    names = candidates(1)
-    assert_equal %w[Butler Teach Yogi].sort, names.sort
+  def first_ranked(seed, shown: []) = CareerData.instance.ranked_for(posting, shown: shown, random: Random.new(seed)).first.first["name"]
+
+  test "every linked project is a candidate, each with how often recent proposals named it" do
+    picks = candidates(1, shown: %w[Butler Butler Yogi]).to_h { |link, times| [ link.name, times ] }
+    assert_equal({ "Butler" => 2, "Teach" => 0, "Yogi" => 1 }, picks)
   end
 
-  test "close matches change order from one proposal to the next" do
-    firsts = (1..30).map { |seed| candidates(seed).first }.uniq
-    assert_equal %w[Butler Teach].sort, firsts.sort
+  test "the candidates come in a different order from one proposal to the next" do
+    orders = (1..10).map { |seed| candidates(seed).map { |link, _| link.name } }.uniq
+    assert_operator orders.size, :>, 1
   end
 
-  test "a project the last proposals kept showing moves back" do
-    firsts = (1..30).map { |seed| candidates(seed, shown: %w[Butler Butler Butler]).first }
-    assert_equal [ "Teach" ], firsts.uniq
+  test "close matches change places among the full project files" do
+    assert_equal %w[Butler Teach], (1..30).map { |seed| first_ranked(seed) }.uniq.sort
+  end
+
+  test "a project recent proposals kept naming moves back" do
+    assert_equal [ "Teach" ], (1..30).map { |seed| first_ranked(seed, shown: %w[Butler Butler Butler]) }.uniq
   end
 
   test "a clear best match still leads however often it was shown" do
-    CareerData.instance.define_singleton_method(:index_entries) do
-      [ { "name" => "Butler", "file" => "b.yml", "tags" => %w[stripe-connect marketplace payouts], "relevance" => [] },
-        { "name" => "Yogi", "file" => "y.yml", "tags" => %w[rails], "relevance" => [] },
-        { "name" => "Teach", "file" => "t.yml", "tags" => %w[rails], "relevance" => [] } ]
-    end
-    assert_equal [ "Butler" ], (1..20).map { |seed| candidates(seed, shown: %w[Butler]).first }.uniq
+    entries = [ entry("Butler", %w[stripe-connect marketplace payouts rails stripe]), entry("Yogi", %w[rails]) ]
+    CareerData.instance.define_singleton_method(:index_entries) { entries }
+    assert_equal [ "Butler" ], (1..20).map { |seed| first_ranked(seed, shown: %w[Butler]) }.uniq
   end
 
-  test "the planner is given the order, and what recent proposals named counts" do
+  test "the planner sees the candidates and what recent proposals named" do
     other = JobPosting.create!(upwork_id: "rot-#{SecureRandom.hex(3)}", title: "Earlier", status: "matched", score: 80)
     other.proposals.create!(version: 1, body: "On Butler I built the payouts.", generated_at: Time.current)
-    links = [ link("Butler"), link("Yogi"), link("Teach") ]
-    CareerData.instance.define_singleton_method(:project_links) { links }
 
     assert_includes ProposalCheck.recent_projects(posting), "Butler"
     prompt = ProposalPlan.new(posting, shape: { signals: [], words: 20..400, key: "B", name: "x", inline_questions: [] }).send(:prompt)
-    assert_includes prompt, "EXAMPLES OF MY WORK ORDER"
-    assert_match(/^- (Butler|Teach|Yogi)$/, prompt)
+    assert_includes prompt, "EXAMPLES OF MY WORK CANDIDATES"
+    assert_includes prompt, "- Butler (named in 1 of the last #{ProposalCheck::RECENT_EXAMPLES})"
+    assert_includes prompt, "- Teach (not in the last proposals)"
+    assert_not_includes prompt, "- Nexa"
   end
 end
