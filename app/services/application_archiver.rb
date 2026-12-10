@@ -32,7 +32,7 @@ class ApplicationArchiver
 
       - **Date:** #{(@posting.applied_at || Time.current).to_date.iso8601}
       - **Source:** Upwork
-      - **Link:** #{@posting.upwork_url}
+      - **Link:** #{@posting.listing_url}
       - **Status:** sent
       - **Rate proposed:** #{@posting.rate_proposed.presence || 'not recorded'}
 

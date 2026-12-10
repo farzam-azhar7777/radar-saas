@@ -8,7 +8,6 @@
 /.bundle
 
 # Ignore all environment files.
-/.env*
 
 # Ignore all logfiles and tempfiles.
 /log/*
@@ -47,3 +46,5 @@
 # they describe his own credentials and his dealings with Upwork.
 /docs/SESSION-HANDOFF.md
 /docs/design.md
+config.bat
+node_modules

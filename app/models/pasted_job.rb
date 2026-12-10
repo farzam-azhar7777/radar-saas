@@ -20,7 +20,7 @@ class PastedJob
   validates :post, length: { minimum: 40, message: "needs the job description, at least a few sentences" }
   validates :budget, inclusion: { in: BUDGETS.keys }
   validates :budget_min, :budget_max, :bids, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
-  validate { errors.add(:link, "is not an Upwork job link") if link.present? && upwork_id_from_link.nil? }
+  validate { errors.add(:link, "is not a web address") if link.present? && !link.strip.match?(%r{\Ahttps?://[^\s/]+\.[^\s/]+}i) }
 
   def save
     return false unless valid?
@@ -45,7 +45,9 @@ class PastedJob
     return @existing if defined?(@existing)
 
     id = upwork_id_from_link
-    @existing = id && JobPosting.find_by(upwork_id: id)
+    @existing = if id then JobPosting.find_by(upwork_id: id)
+    elsif link.present? then JobPosting.pasted.find_by(job_url: link.strip)
+    end
   end
 
   def build
@@ -54,7 +56,7 @@ class PastedJob
       source: "pasted",
       upwork_id: id || "#{JobPosting::PASTED_ID_PREFIX}#{SecureRandom.hex(6)}",
       ciphertext: id && "~02#{id}",
-      job_url: id && "https://www.upwork.com/jobs/~02#{id}",
+      job_url: id ? "https://www.upwork.com/jobs/~02#{id}" : link.presence&.strip,
       title: title.presence&.strip || first_line,
       description: post.strip,
       screening_questions: question_list,
