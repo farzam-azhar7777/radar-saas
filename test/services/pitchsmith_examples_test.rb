@@ -79,7 +79,7 @@ class PitchsmithExamplesTest < ActiveSupport::TestCase
     projects(project("WinAd", url: "https://winthrop.example.com", link_type: "company"))
     lines = ProposalGenerator.new(posting).send(:project_links)
     assert_includes lines, "- WinAd (#{UnicodeBold.sans('WinAd')}): See more at: https://winthrop.example.com " \
-                           "(the client's company website, not the product: say so in the entry)"
+                           "(the client's company website, not the product: say so in the entry) [not in the last proposals]"
   end
 
   test "a blank line inside an entry is closed up" do

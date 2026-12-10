@@ -123,7 +123,9 @@ class ProposalPlan
     parts << CareerData.instance.briefing
     parts << ""
     parts << "THE PROJECTS THAT MATCH THIS JOB, IN FULL"
-    parts << CareerData.instance.projects_for(@posting)
+    parts << CareerData.instance.projects_for(@posting, shown: recently_shown)
+    parts << ""
+    parts += examples_order
     parts << ""
     parts << spec
     parts << ""
@@ -182,6 +184,21 @@ class ProposalPlan
     parts << "---"
     parts << schema
     parts.join("\n")
+  end
+
+  def recently_shown = @recently_shown ||= ProposalCheck.recent_projects(@posting)
+
+  # Left to itself the plan reached for the same few projects on every similar
+  # job. It still judges fit; this tells it what recent proposals already used.
+  def examples_order
+    picks = CareerData.instance.example_candidates(shown: recently_shown)
+    return [] if picks.empty?
+
+    [ "EXAMPLES OF MY WORK CANDIDATES. Only these have a public link, so \"projects\" lists only these, in no " \
+      "particular order here. Choose by fit to this post, most relevant first, as many as map to what it asks for. " \
+      "When two fit about equally, take the one recent proposals showed less, so similar jobs do not get the same " \
+      "block. Never add one that does not fit just to vary it:",
+      *picks.map { |link, times| "- #{link.name} (#{CareerData.shown_note(times)})" } ]
   end
 
   def schema

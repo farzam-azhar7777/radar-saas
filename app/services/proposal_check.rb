@@ -47,6 +47,15 @@ class ProposalCheck
             .map { |p| new(p.body, archetype: {}, posting: p.job_posting).first_sentence }.compact_blank
   end
 
+  # Every project the last proposals named, once per proposal, so example
+  # picking can move the overused ones back.
+  RECENT_EXAMPLES = 10
+
+  def self.recent_projects(posting = nil)
+    Proposal.where.not(job_posting_id: posting&.id).order(id: :desc).limit(RECENT_EXAMPLES)
+            .flat_map { |p| new(p.body, archetype: {}).named_projects }
+  end
+
   # Telling the client about the post's AI trap is the one thing only an AI
   # writes: "Point 5 asks any AI agent applying to tag itself... I'm not one".
   TALKS_ABOUT_THE_TRAP = /\b(?:i(?:'|’)?m not an? (?:ai|bot)\b|i am not an? (?:ai|bot)\b|any ai (?:agent|writer|tool)s?\b|left (?:that|the|this) (?:phrase|word) out\b)/i
@@ -126,6 +135,8 @@ class ProposalCheck
       letter_words: letter_words, answer_words: answer_words,
       characters: characters, preview: preview }
   end
+
+  def named_projects = named.map(&:name)
 
   private
 
@@ -365,7 +376,7 @@ class ProposalCheck
     return nil if repeated.empty?
 
     "Examples of My Work repeats the letter's wording for #{repeated.join(' and ')}. Keep the entry, but say what the " \
-    "product is and what #{Profile.first_name} built there instead of the detail the letter already gave."
+    "product is and what I built there instead of the detail the letter already gave."
   end
 
   def word_runs(text)

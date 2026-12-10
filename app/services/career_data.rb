@@ -85,18 +85,37 @@ class CareerData
   # call was spending most of its time doing.
   RELEVANT_PROJECTS = 6
 
-  def projects_for(posting)
-    wanted = "#{posting.title} #{posting.description} #{Array(posting.skills).join(' ')}".downcase
-
-    ranked = index_entries.map { |entry|
-      terms = (Array(entry["tags"]) + Array(entry["relevance"])).map { |t| t.to_s.downcase.tr("-", " ") }
-      [ entry, terms.count { |t| t.present? && wanted.include?(t) } ]
-    }
-
-    picked = ranked.sort_by { |_, score| -score }.first(RELEVANT_PROJECTS).select { |_, score| score.positive? }
+  def projects_for(posting, shown: [], random: Random.new)
+    ranked = ranked_for(posting, shown: shown, random: random)
+    picked = ranked.select { |_, score| score.positive? }.first(RELEVANT_PROJECTS)
     picked = ranked.first(3) if picked.empty?
 
     picked.filter_map { |entry, _| file_section("projects/#{entry['file']}") if entry["file"].present? }.join("\n\n")
+  end
+
+  # Every project Examples of My Work may list, in a fresh order each time,
+  # with how many recent proposals named it. Which ones fit is the planner's
+  # call, since it reads the post; a fixed order and no memory of earlier
+  # proposals is what sent the same four projects to every similar job.
+  def example_candidates(shown: [], random: Random.new)
+    times = shown.tally
+    project_links.select(&:url).shuffle(random: random).map { |link| [ link, times[link.name].to_i ] }
+  end
+
+  def self.shown_note(times) = times.zero? ? "not in the last proposals" : "named in #{times} of the last #{ProposalCheck::RECENT_EXAMPLES}"
+
+  # Tag matches first, then a shuffle of up to 20% either way so near ties
+  # change order, and a step back for each recent proposal that named it, so a
+  # clear best match stays but the full files handed over vary.
+  def ranked_for(posting, shown:, random:)
+    wanted = "#{posting.title} #{posting.description} #{Array(posting.skills).join(' ')}".downcase
+    times_shown = shown.tally
+
+    index_entries.map { |entry|
+      terms = (Array(entry["tags"]) + Array(entry["relevance"])).map { |t| t.to_s.downcase.tr("-", " ") }
+      fit = terms.count { |t| t.present? && wanted.include?(t) }
+      [ entry, fit * random.rand(0.8..1.2) / (1 + 0.25 * times_shown[entry["name"]].to_i) ]
+    }.sort_by { |_, score| -score }
   end
 
   ProjectLink = Data.define(:name, :aliases, :url, :access, :link_type)
