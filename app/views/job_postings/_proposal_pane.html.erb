@@ -40,9 +40,9 @@
       <% questions = posting.screening_questions_list %>
       <div data-controller="paste" data-paste-storage-key-value="radar.paste.<%= proposal.id %>" data-action="clipboard:copied->paste#mark">
       <% if answers.any? %>
-        <nav class="border-b border-rule px-6 py-4" aria-label="Boxes to fill on Upwork">
+        <nav class="border-b border-rule px-6 py-4" aria-label="Boxes to fill on <%= posting.site_name %>">
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p class="text-[0.875rem] font-semibold">On Upwork you fill <%= answers.size + 1 %> boxes</p>
+            <p class="text-[0.875rem] font-semibold">On <%= posting.site_name %> you fill <%= answers.size + 1 %> boxes</p>
             <p class="text-[0.8125rem] tnum text-muted" data-paste-target="count"></p>
           </div>
           <ol class="mt-3 flex flex-wrap gap-2">
@@ -61,7 +61,7 @@
 
       <div id="cover-letter" class="scroll-mt-6">
         <p class="px-6 pb-1 pt-4 text-[0.8125rem] text-muted">
-          <span class="font-semibold text-ink">Cover letter.</span> <%= answers.any? ? "The first box on Upwork, and the part the client previews." : "All of it goes in the one box." %>
+          <span class="font-semibold text-ink">Cover letter.</span> <%= answers.any? ? "The first box on #{posting.site_name}, and the part the client previews." : "All of it goes in the one box." %>
         </p>
         <%= render partial: "job_postings/proposal_part", collection: letter_parts, as: :part, locals: { posting: posting, locked: locked } %>
 
@@ -70,7 +70,7 @@
         <div class="flex flex-wrap items-center gap-2 border-t border-rule bg-surface px-6 py-4"
              data-controller="clipboard" data-clipboard-text-value="<%= proposal.cover_letter_text %>" data-clipboard-key-value="letter">
           <button data-action="clipboard#copy" data-clipboard-target="button" class="btn btn-primary"><%= icon(:copy) %> <span>Copy cover letter</span></button>
-          <%= link_to posting.upwork_url, target: "_blank", rel: "noopener", class: "btn btn-secondary" do %>Open on Upwork to paste it <%= icon(:external) %><% end %>
+          <%= link_to posting.listing_url, target: "_blank", rel: "noopener", class: "btn btn-secondary" do %>Open on <%= posting.site_name %> to paste it <%= icon(:external) %><% end %>
           <% if (chars = proposal.checks["characters"]).present? %>
             <span class="text-[0.8125rem] tnum <%= chars.to_i > ProposalCheck::MAX_CHARS ? 'font-semibold text-signal' : 'text-faint' %>"><%= number_with_delimiter(chars) %> of <%= number_with_delimiter(ProposalCheck::MAX_CHARS) %> characters</span>
           <% end %>
@@ -81,7 +81,7 @@
         <div id="screening" class="scroll-mt-6 border-t-4 border-brand">
           <div class="bg-brand-soft px-6 py-3">
             <p class="text-[0.9rem] font-semibold">Screening questions · <%= pluralize(answers.size, "answer") %> to paste</p>
-            <p class="text-[0.8125rem] text-muted">Each answer goes in its own box under its question on Upwork, not in the cover letter.</p>
+            <p class="text-[0.8125rem] text-muted">Each answer goes in its own box under its question on <%= posting.site_name %>, not in the cover letter.</p>
           </div>
           <% answers.each_with_index do |part, i| %>
             <%= render "job_postings/proposal_part", part: part, posting: posting, locked: locked, number: i + 1,

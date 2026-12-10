@@ -244,13 +244,22 @@ class JobPosting < ApplicationRecord
     Time.current - generation_queued_at
   end
 
-  # Upwork job URLs are built from the ciphertext slug. Fall back to a stored
-  # url, then to a search, so the button is never dead.
-  def upwork_url
+  # Where the job lives: its stored link (Upwork, or the board a pasted job
+  # came from), then the Upwork address built from its slug, then a search,
+  # so the button is never dead.
+  def listing_url
     return job_url if job_url.present?
     return "https://www.upwork.com/jobs/#{ciphertext}" if ciphertext.present?
 
     "https://www.upwork.com/nx/search/jobs/?q=#{CGI.escape(title)}"
+  end
+
+  # The board the job is on, for "Open on ..." labels.
+  def site_name
+    host = URI(job_url.to_s).host.to_s.delete_prefix("www.")
+    host.blank? || host.end_with?("upwork.com") ? "Upwork" : host
+  rescue URI::InvalidURIError
+    "Upwork"
   end
 
   def budget_label
