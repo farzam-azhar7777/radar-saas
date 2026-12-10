@@ -214,8 +214,9 @@ class ProposalGenerator
     parts << "Letter: #{shape[:words].min} to #{shape[:words].max} words."
 
     if questions.any?
-      parts << "Answers: each one in 1 to 4 sentences, in the same voice, naming the project where #{Profile.first_name} did it. " \
-               "A numbered list only when the answer genuinely is a list. The answers do not shorten the letter."
+      parts << "Answers: each one in 1 to 4 sentences, under 80 words, answering the question in the first sentence and naming " \
+               "the project where #{Profile.first_name} did it. Never the same project detail in an answer and the letter. " \
+               "The answers do not shorten the letter."
     end
 
     parts << character_budget
