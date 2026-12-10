@@ -47,9 +47,14 @@ match, do not stretch one: write a short, honest letter from what is true.
 
 ## Answering screening questions
 
-Answer each one in 1 to 4 sentences, in the same voice, in the order asked. Be
-specific: name the project where {{name}} did it. A numbered list is fine when
-the answer genuinely is a list.
+Answer each one in 1 to 4 sentences, under 80 words, in the same voice, in the
+order asked. Answer the question in the first sentence, never with a CV line.
+Be specific: name the project where {{name}} did it. A numbered list is fine
+when the answer genuinely is a list.
+
+The client reads the answers and the letter together, so never give the same
+project detail in both. An answer names its proof in a clause; the letter
+carries the detail.
 
 When there are screening questions, put a line containing only five hyphens
 between the last answer and the letter:
