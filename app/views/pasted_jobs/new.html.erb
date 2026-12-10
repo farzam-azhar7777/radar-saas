@@ -30,9 +30,9 @@
         <%= f.text_field :title, class: "input", placeholder: "Left empty, the post's first line is used" %>
       </div>
       <div>
-        <%= f.label :link, "Upwork link", class: "field-label" %>
-        <%= f.url_field :link, class: "input", placeholder: "https://www.upwork.com/jobs/~02…" %>
-        <p class="field-hint">Optional. Radar then reads the client's hiring record, and if it already has this job it opens that one instead of adding a copy.</p>
+        <%= f.label :link, "Job link", class: "field-label" %>
+        <%= f.url_field :link, class: "input", placeholder: "https://www.upwork.com/jobs/~02… or any job board" %>
+        <p class="field-hint">Optional. Any job board works, and the job page opens it there. An Upwork link also lets Radar read the client's hiring record. Pasting a link Radar already has opens that job instead of adding a copy.</p>
       </div>
       <div data-controller="budget">
         <%= f.label :budget, "Budget", class: "field-label" %>

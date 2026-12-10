@@ -37,7 +37,7 @@
     <%= button_to refresh_job_posting_path(@posting), class: "btn btn-secondary btn-sm",
           title: "Re-check the live bid count and client stats on Upwork. One API call." do %><%= icon(:refresh) %> Refresh<% end %>
     <% end %>
-    <%= link_to @posting.upwork_url, target: "_blank", rel: "noopener", class: "btn btn-secondary btn-sm" do %>Open on Upwork <%= icon(:external) %><% end %>
+    <%= link_to @posting.listing_url, target: "_blank", rel: "noopener", class: "btn btn-secondary btn-sm" do %>Open on <%= @posting.site_name %> <%= icon(:external) %><% end %>
     <% unless %w[dismissed applied].include?(@posting.status) %>
       <div data-controller="reveal" data-reveal-popover-value="true" class="relative">
         <button type="button" data-action="reveal#toggle" data-reveal-target="toggle" aria-expanded="false" class="btn btn-ghost btn-sm cursor-pointer"
@@ -73,7 +73,7 @@
       <% answered = @posting.latest_proposal&.body.present? %>
       <section id="questions" class="panel panel-pad scroll-mt-6 border-l-4 !border-l-brand">
         <h2 class="heading">Screening questions</h2>
-        <p class="hint"><%= pluralize(questions.size, "question") %> the client asks, each with its own box on Upwork.</p>
+        <p class="hint"><%= pluralize(questions.size, "question") %> the client asks, each with its own box on <%= @posting.site_name %>.</p>
         <ol class="mt-3 space-y-2.5">
           <% questions.each_with_index do |q, i| %>
             <li class="flex gap-3 text-[0.875rem] leading-relaxed">

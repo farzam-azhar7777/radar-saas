@@ -130,10 +130,33 @@ class PastedJobsTest < ActionDispatch::IntegrationTest
     JobSource.define_singleton_method(:current, original)
   end
 
-  test "a link that is not an Upwork job is refused" do
-    paste(link: "https://example.com/job/1")
+  HUBSTAFF = "https://hubstafftalent.net/jobs/backend-engineer-typescript-node-js-apac-preferred/job_applications/new?applicant_id=sohair-ahmad&type=profile"
+
+  test "a link from another job board is kept, and the job opens there" do
+    paste(link: HUBSTAFF)
+
+    assert_redirected_to job_posting_path(pasted)
+    assert_equal HUBSTAFF, pasted.job_url
+    assert_not pasted.on_upwork?
+    assert_equal "hubstafftalent.net", pasted.site_name
+
+    get job_posting_path(pasted)
+    assert_select "a[href=?]", HUBSTAFF, text: /Open on hubstafftalent.net/
+    assert_no_match(/Open on Upwork/, response.body)
+  end
+
+  test "the same job board link pasted twice opens the first copy" do
+    paste(link: HUBSTAFF)
+    first = pasted
+
+    assert_no_difference("JobPosting.count") { paste(link: HUBSTAFF) }
+    assert_redirected_to job_posting_path(first)
+  end
+
+  test "a link that is not a web address is refused" do
+    paste(link: "hubstaff backend job")
     assert_response :unprocessable_entity
-    assert_match "Link is not an Upwork job link", response.body
+    assert_match "Link is not a web address", response.body
   end
 
   test "dismissing a pasted job returns to Pasted jobs" do
