@@ -168,43 +168,16 @@ class ProposalGenerator
     [ sections, ProposalAssembler.call(sections) ]
   end
 
-  # Upwork rejects a proposal over 5000 characters outright, and until now the
-  # model was only ever told so when the post had questions buried in its
-  # description. On every other post it optimised a word budget it had been
-  # given while blowing a character limit it had never heard of.
-  #
-  # The cost was not a bad proposal, it was time: the check caught it after a
-  # full generation, and the fix was a second full generation. Every letter
-  # measured was inside its word budget; what pushed them over was the letter,
-  # the answers and an unbudgeted projects block competing for the same 5000.
-  def character_budget(shape)
+  # Upwork rejects a proposal over 5000 characters outright, and the writer
+  # used to blow a limit it had never been told about.
+  def character_budget
     <<~TXT.strip
 
-      CHARACTER LIMIT. Everything before Examples of My Work (the screening answers, the letter and the
-      signature) aims for #{TARGET_CHARS} and never goes over #{shape[:max_characters]}. The whole proposal,
-      Examples of My Work included, stays under Upwork's #{ProposalCheck::MAX_CHARS}. Radar sends anything
-      longer back to be cut. Short gets read.
-      Bold Unicode costs TWO characters per glyph, so a heading of ten bold letters costs twenty.
-      Use bold for the Examples of My Work heading and project names only, never for sentences.
-      Examples of My Work gets one entry for every project that maps to something this post asks for,
-      most relevant first, about #{PROJECT_WORDS} words each. Never one added for breadth.
-      It is the first thing to cut when space is tight, because the letter is what wins the job.
-      Radar drops the last entry when the whole proposal is too long.
+      CHARACTER LIMIT. The whole proposal, Examples of My Work included, stays under Upwork's
+      #{ProposalCheck::MAX_CHARS} characters. Bold Unicode costs TWO characters per glyph. If space is tight,
+      Examples of My Work is what gets shorter; Radar drops its last entry when the whole proposal is too long.
     TXT
   end
-
-  # Proposals were told to aim for 4600 and averaged 3,954. Length that close
-  # to the limit is itself a sign nobody wrote it by hand.
-  TARGET_CHARS = "1,500 to 2,200 characters".freeze
-
-  # One Pitchsmith entry: a one to three sentence description, the stack line
-  # and the link.
-  PROJECT_WORDS = 50
-
-  # Openings echoed one another: 65 of 95 began "X is the closest thing to your
-  # Y I've shipped". Showing the writer its recent openings is what lets it
-  # avoid them; ProposalCheck enforces it afterwards.
-  RECENT_OPENINGS_SHOWN = 8
 
   def spec = @spec ||= ProposalSpec.render
 
@@ -235,43 +208,17 @@ class ProposalGenerator
     parts << "WHAT RADAR KNOWS ABOUT THIS CLIENT AND THE COMPETITION"
     parts += shape[:signals].map { |s| "- #{s}" }
     parts << ""
-    parts << "THE OPENING DECIDES WHETHER THEY OPEN IT AT ALL."
-    parts << "One or two sentences, 40 words maximum: what this client is trying to get done, and the work that shows " \
-             "#{Profile.first_name} has done it before, said plainly. No teaser line after it (\"Here is how I fit:\"), just carry on."
-    parts << ProposalSpec.opening_model
-    if (recent = ProposalCheck.recent_openings(@posting).first(RECENT_OPENINGS_SHOWN)).any?
-      parts << "Recent openings, already sent to other clients. Do NOT reuse their wording or their sentence shape:"
-      parts += recent.map { |o| "- #{o.truncate(160)}" }
-    end
-    parts << "If the first line could fit 200 different jobs, it is too broad. Rewrite it."
-    parts << "Do NOT open with a question. Do NOT open by restating their brief (\"You need\", \"You want\", \"The system you describe\"). "\
-             "Do NOT open with their name, title or years."
-    parts << "At most ONE question in the whole letter, placed late. A list of questions reads as an interview they are conducting rather than "\
-             "a specialist who has already solved this."
-    parts << "Choose the one or two projects that best answer what they need and explain them as problems solved. " \
-             "Technical detail only where it answers a concern in the post; the rest is for the interview."
-    parts << "It must read like an experienced engineer writing to a prospective client: complete, literal sentences, " \
-             "no figures of speech, no clever or clipped phrasing, no set phrases. Say what you would check before you recommend anything."
-    if ProposalSpec.personal_layout?
-      parts << "Follow the Layout section of the spec exactly. Vary the wording and the projects every time."
-    else
-      parts << "Vary the wording, the projects, the skills and the closing line every time."
-    end
+    parts << "THE OPENING. #{ProposalSpec.opening_model}"
     parts << ""
     parts << "ARCHETYPE: #{@archetype.label} (#{shape[:name]})"
-    target = ((shape[:words].min + shape[:words].max) / 2.0).round
-    parts << "Letter budget: #{shape[:words].min} to #{shape[:words].max} words. Aim for #{target}."
+    parts << "Letter: #{shape[:words].min} to #{shape[:words].max} words."
 
     if questions.any?
-      answers = shape[:answer_words]
-      parts << "Answer budget: #{answers.min} to #{answers.max} words for ALL #{shape[:question_count]} answers together, " \
-               "which is #{ProposalArchetype::ANSWER_WORDS.min} to #{ProposalArchetype::ANSWER_WORDS.max} words each. This is a hard limit."
-      parts << "The answers do NOT reduce the letter budget. The letter is the pitch and must still hit its own range in full."
-      parts << "Answer in plain written prose. At most two bullets in any one answer. " \
-               "A wall of bullets reads as machine-written and loses the job."
+      parts << "Answers: each one in 1 to 4 sentences, in the same voice, naming the project where #{Profile.first_name} did it. " \
+               "A numbered list only when the answer genuinely is a list. The answers do not shorten the letter."
     end
 
-    parts << character_budget(shape)
+    parts << character_budget
 
     if (inline = shape[:inline_questions]).any?
       parts << ""
@@ -280,7 +227,7 @@ class ProposalGenerator
       parts << ""
       parts << "Upwork gives these no boxes of their own. Everything goes in the one cover letter textarea."
       parts << "So: answer them INSIDE the letter, in the post's order, and do NOT put them above it or use a ----- separator."
-      parts << "The first 250 characters must still be the hook about their problem. If the client's preview reads \"1. My CV\", you have lost the job before they open it."
+      parts << "The opening still comes first. If the client's preview reads \"1. My CV\", you have lost the job before they open it."
       parts << "#{ProposalArchetype::INLINE_ANSWER_WORDS.min} to #{ProposalArchetype::INLINE_ANSWER_WORDS.max} words per item. The letter budget above already includes them."
     end
 
@@ -388,9 +335,8 @@ class ProposalGenerator
   def output_contract(questions)
     <<~TXT.strip
       First, before the fenced block, write PITCH: a few short plain lines for #{Profile.first_name}, never for the client:
-      what they are really hiring for, every explicit ask in the post and where you answer it, the level they are hiring at,
-      what they stated versus what you would need to check before recommending anything, the evidence you chose and why,
-      what you kept for the interview, and the gap you addressed (or "none").
+      the projects you used and why (one line each), every explicit ask in the post and where you answer it,
+      and any fact you almost invented but did not.
 
       Then output the finished proposal inside a single fenced block. Nothing after it. Plain text inside the block.
 

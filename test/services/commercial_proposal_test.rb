@@ -20,12 +20,6 @@ class CommercialProposalTest < ActiveSupport::TestCase
     assert check("I can help you with this and would like to talk. " + filler)[:failures].any? { |f| f.include?("nothing specific") }
   end
 
-  test "implementation internals in the letter are sent back, one is fine" do
-    internals = "Every call has three retries and a 180 second timeout, walking fifteen explicit statuses in DataIngestion::Item. "
-    assert check(opening + internals + filler)[:failures].any? { |f| f.start_with?("The letter carries implementation internals") }
-    assert_empty check(opening + "It retried safely, with three retries. " + filler)[:failures].grep(/internals/)
-  end
-
   test "a project named without its link is sent back with the link to use" do
     failures = check("Duplicate invoices are what Ledgerline fixed. " + filler)[:failures]
     assert_includes failures.join, "Ledgerline: See more at: https://ledgerline.example.com/"
@@ -49,24 +43,6 @@ class CommercialProposalTest < ActiveSupport::TestCase
     assert_includes notes, "Quietly has no public link and no note on why. Add the link, or why it is private, in Knowledge so the next proposal can say so."
   ensure
     install_career_fixture!
-  end
-
-  test "naming every project is an evidence dump" do
-    body = opening + "Fieldkit too. " + "Like Ledgerline and Fieldkit, Ledgerline again. " + filler
-    assert_empty check(body)[:failures].grep(/names \d+ projects/)
-
-    many = %w[Alpha Beta Gamma Delta].map { |n| CareerData::ProjectLink.new(name: n, aliases: [ n ], url: nil, access: "private", link_type: nil) }
-    CareerData.instance.define_singleton_method(:project_links) { many }
-    assert check(opening + "Alpha, Beta, Gamma and Delta. " + filler)[:failures].any? { |f| f.include?("names 4 projects") }
-  ensure
-    CareerData.reload!
-  end
-
-  test "the letter does not talk the client out of hiring" do
-    [ "I'm not a penetration tester and won't claim to be.", "Mentoring at team scale is the part I'd be growing into.",
-      "If 30 hours is short of that, say so now." ].each do |line|
-      assert check(opening + line + " " + filler)[:failures].any? { |f| f.include?("talks the client out of hiring") }, line
-    end
   end
 
   test "the writer gets every project's link or access note, and its pitch plan is kept for the person" do

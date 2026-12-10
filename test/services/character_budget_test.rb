@@ -34,37 +34,10 @@ class CharacterBudgetTest < ActiveSupport::TestCase
       "CHARACTER LIMIT"
   end
 
-  test "Examples of My Work is given a budget per entry and is the part Radar trims" do
+  test "Examples of My Work is the part that gets shorter when space is tight" do
     text = prompt_for(posting)
-
-    assert_includes text, "one entry for every project that maps to something this post asks for"
-    assert_includes text, "about #{ProposalGenerator::PROJECT_WORDS} words each"
-    assert_includes text, "Radar drops the last entry when the whole proposal is too long"
-  end
-
-  # Told to aim for 4600, proposals averaged 3,954 characters, and that length
-  # was itself the sign nobody wrote them by hand.
-  test "the target is a short proposal, not the hard limit" do
-    text = prompt_for(posting)
-
-    assert_includes text, ProposalGenerator::TARGET_CHARS
-    assert_match(/ceiling, not a target/, text)
-  end
-
-  test "the writer sees recent openings so it can avoid repeating them" do
-    earlier = posting
-    earlier.proposals.create!(version: 1, body: "On Bounce Rental I took a Rails 4.2 app to 7.1 with Stripe live.")
-
-    text = prompt_for(posting)
-    assert_includes text, "Do NOT reuse their wording"
-    assert_includes text, "- On Bounce Rental I took a Rails 4.2 app to 7.1 with Stripe live."
-  end
-
-  test "the model is told to protect the letter and cut the projects first" do
-    text = prompt_for(posting)
-
-    assert_match(/first thing to cut/i, text)
-    assert_match(/letter is what wins/i, text)
+    assert_includes text, "Examples of My Work is what gets shorter"
+    assert_includes text, "Radar drops its last entry when the whole proposal is too long"
   end
 
   # An over-length failure used to say only "Cut it", so the rewrite shortened

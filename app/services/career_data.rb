@@ -183,23 +183,6 @@ class CareerData
     Array(raw["templates"]).map { |t| t["name"] }.compact
   end
 
-  # A few real tool and library names from their own skills, most specific
-  # groups first, for the spec's example of what "specific" means.
-  SPECIFIC_GROUPS = %w[libraries integrations frameworks infra_and_tools infrastructure].freeze
-
-  def example_tools(limit)
-    path = root.join("skills.yml")
-    return [] unless path.exist?
-
-    raw = YAML.safe_load_file(path, permitted_classes: [ Date, Time ], aliases: true) || {}
-    groups = SPECIFIC_GROUPS.filter_map { |g| raw[g] } + (raw.keys - SPECIFIC_GROUPS).map { |g| raw[g] }
-    groups.flat_map { |g| Array(g) }
-          .filter_map { |e| e.is_a?(Hash) ? e["name"] : e }
-          .map(&:to_s).reject(&:blank?).uniq.first(limit)
-  rescue StandardError
-    []
-  end
-
   def present?
     root.join("CLAUDE.md").exist?
   end

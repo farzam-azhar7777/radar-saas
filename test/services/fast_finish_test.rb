@@ -125,12 +125,6 @@ class ProposalCheckNotesTest < ActiveSupport::TestCase
     assert result[:notes].any? { |n| n.include?("300 words") }
   end
 
-  test "several questions to the client is a note, not a rewrite" do
-    result = check(body(380) + " Which? Why? When?")
-    assert result[:passed]
-    assert result[:notes].any? { |n| n.include?("questions") }
-  end
-
   # --- planted instructions ----------------------------------------------
 
   def trap(text) = JobPosting.new(description: "Build a Rails API. #{text} Thanks.")

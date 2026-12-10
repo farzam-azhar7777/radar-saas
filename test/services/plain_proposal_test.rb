@@ -10,25 +10,6 @@ class PlainProposalTest < ActiveSupport::TestCase
 
   def letter(chars) = ("I rebuilt Qababoard's billing on Rails 8 in 2025. " * 120)[0, chars]
 
-  test "a proposal gets 2,400 characters, more for each answer past the third" do
-    assert_equal 2_400, ProposalArchetype.call(posting)[:max_characters]
-    assert_equal 3_000, ProposalArchetype.call(posting(screening_questions: (1..5).map { |i| "Question #{i}?" }))[:max_characters]
-  end
-
-  test "a small fixed-price task gets a short letter" do
-    shape = ProposalArchetype.call(posting(contract_type: "FIXED", fixed_amount: 300))
-    assert_equal [ 1_600, 60..110 ], shape.values_at(:max_characters, :words)
-  end
-
-  test "going over the cap is a failure that says what to cut, and over 5000 only Upwork's limit is reported" do
-    failures = check(letter(3_000))[:failures]
-    assert failures.any? { |f| f.start_with?("The proposal before Examples of My Work is 3000 characters, over the 2400") }, failures.inspect
-
-    failures = check(letter(5_200))[:failures]
-    assert failures.any? { |f| f.include?("over Upwork's 5000 limit") }
-    assert failures.none? { |f| f.include?("over the 2400") }
-  end
-
   test "stock phrases are caught in any wording" do
     [ "Say the word and I'll walk you through it.", "One thing would change how I build it.",
       "Straight answer: no.", "Reeply is the closest match I have.", "That's your real bottleneck." ].each do |line|

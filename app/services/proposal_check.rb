@@ -19,8 +19,7 @@ class ProposalCheck
 
   BANNED = [
     "i am writing to", "leverage", "robust", "seamless", "cutting-edge",
-    "passionate", "proven track record", "i would love to", "best regards",
-    "kind regards", "sincerely", "delve", "elevate", "unlock", "in today's",
+    "passionate", "proven track record", "i would love to", "i came across", "sincerely", "delve", "elevate", "unlock", "in today's",
     "dive into", "game-changer", "tailored solution", "excited to bring",
     # The set phrases our own drafts repeated until they read as a template,
     # counted across 95 proposals on 2026-11-20.
@@ -36,16 +35,6 @@ class ProposalCheck
     "what most get wrong" => /\bmost (?:\w+ )?get (?:this |it )?wrong\b/i,
     "That is your... punchline" => /(?:\A|[.!?]\s+|\n)that(?:'|’)?s? (?:is )?(?:your|the real)\b/i
   }.freeze
-
-  # Openings of the latest proposals sent elsewhere. A new opening sharing a run
-  # of this many words with one of them is the same sentence with a new noun.
-  RECENT = 20
-  ECHO_WORDS = 5
-
-  def self.recent_openings(posting = nil)
-    Proposal.includes(:job_posting).where.not(job_posting_id: posting&.id).order(id: :desc).limit(RECENT)
-            .map { |p| new(p.body, archetype: {}, posting: p.job_posting).first_sentence }.compact_blank
-  end
 
   # Every project the last proposals named, once per proposal, so example
   # picking can move the overused ones back.
@@ -94,27 +83,19 @@ class ProposalCheck
     failures << opener_restates_brief
     failures << opener_is_a_question
     failures << opener_says_nothing_new
-    failures << opener_echoes_earlier
     failures << dashes
     failures << banned_words
     failures << talks_about_the_trap
     failures << repeated_links
     failures << stub_letter
     failures << over_character_limit
-    failures << over_length_cap
     failures << preview_opens_with_answer
     failures << profile_link
     failures << planted_word_missing
     failures << bait_used
     failures << missing_separator
-    failures << implementation_internals
-    failures << too_many_projects
     failures << missing_project_links
     failures << unknown_links
-    failures << volunteered_doubt
-    failures << manufactured_hook
-    failures << keyword_run
-    failures << examples_repeat_letter
     failures << company_link_unexplained
     failures << unlinked_examples
     failures << invented_restriction
@@ -123,8 +104,6 @@ class ProposalCheck
     notes = []
     notes << length_note
     notes << answers_length
-    notes << answers_bullets
-    notes << interrogates_the_client
     notes << unverifiable_instruction
     notes << needs_a_loom
     notes << undocumented_access
@@ -183,7 +162,7 @@ class ProposalCheck
 
     "The first sentence describes the client's own job back to them: #{first_sentence[0, 70].inspect}. " \
     "That is the only line they see in the list, and it tells them nothing they do not know. " \
-    "Lead with what they are trying to achieve and why #{Profile.first_name} can get them there."
+    "Open with a real project and its sharpest detail, tied to what they need."
   end
 
   # Opening on a question makes him sound like he is working the problem out.
@@ -202,7 +181,7 @@ class ProposalCheck
     return nil if sentence.match?(/\d/) || project_named?(sentence) || (@posting && about_this_post?(sentence))
 
     "The first sentence carries nothing specific: nothing from this post and none of #{Profile.first_name}'s work, so it could open any proposal. " \
-    "Open on what this client is trying to get done and the experience that answers it."
+    "Open with a real project and its sharpest detail, tied to what this client needs."
   end
 
   GENERIC_WORDS = %w[about after again their there these those which would could should other where while being
@@ -217,55 +196,11 @@ class ProposalCheck
     content_words(sentence).intersect?(@post_words)
   end
 
-  def opener_echoes_earlier
-    return nil if @posting.nil?
-
-    mine = word_runs(first_sentence)
-    echoed = self.class.recent_openings(@posting).find { |earlier| word_runs(earlier).intersect?(mine) }
-    return nil unless echoed
-
-    "The opening repeats the wording of one already sent to another client: #{echoed[0, 70].inspect}. " \
-    "A client who sees two of them sees a template. Write this opening from this post."
-  end
-
-  def word_runs(text) = text.downcase.scan(/[\w'’]+/).each_cons(ECHO_WORDS).to_a
-
   def project_named?(sentence)
     names = CareerData.instance.project_terms.select { |t| t.to_s.length > 4 }
     names.any? { |t| sentence.downcase.include?(t.to_s.downcase) } || named_in(sentence).any?
   rescue StandardError
     false
-  end
-
-  INTERNALS = [
-    /\b\d+[- ]?(?:seconds?|secs?|ms|minutes?)\b[^.\n]{0,25}\btimeouts?\b|\btimeouts?\b[^.\n]{0,15}\b\d+\s*(?:s|seconds?|ms)\b/i,
-    /\b(?:\d+|two|three|four|five|bounded)\s+(?:bounded\s+)?retries\b|\bmax_retries\b/i,
-    /\bconcurrency\b[^.\n]{0,20}\d|\b\d+\s+(?:workers|threads)\b/i,
-    /\b(?:\d+|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty)\s+(?:explicit\s+)?(?:statuses|states|stages)\b/i,
-    /\b[A-Z]\w+::\w+/,
-    /\b[a-z]+_[a-z]+(?:_[a-z]+)*\b/,
-    /\b[a-z]{3,}[A-Z][a-zA-Z]{3,}\b/
-  ].freeze
-  MAX_INTERNALS = 2
-
-  def implementation_internals
-    text = letter.to_s.gsub(%r{https?://\S+}, "")
-    hits = INTERNALS.flat_map { |re| text.to_enum(:scan, re).map { Regexp.last_match[0] } }
-    return nil if hits.size <= MAX_INTERNALS
-
-    "The letter carries implementation internals the client did not ask for: #{hits.first(4).map(&:inspect).join(', ')}. " \
-    "Retry counts, timeouts, status names, worker settings and code names belong in the interview. " \
-    "Say what that work made possible for the people using it, in plain words, and keep at most one technical detail per project."
-  end
-
-  DOUBT = /\bwon(?:'|’)?t (?:claim|pretend)\b|\bgrowing into\b|\bi(?:'|’)?m not an? (?:\w+ ){0,2}(?:expert|specialist|tester|pentester|hacker)\b|\bsay so now\b|\bnot (?:my|a) (?:strong suit|strength)\b|\bif that(?:'|’)?s a deal ?breaker\b/i
-
-  def volunteered_doubt
-    found = letter.to_s[DOUBT]
-    return nil unless found
-
-    "The letter talks the client out of hiring #{Profile.first_name}: #{found.inspect}. Leave out a gap they did not ask about. " \
-    "If the post makes one material, say it in one clause next to the nearest real experience, without apologising."
   end
 
   def projects = CareerData.instance.project_links
@@ -277,18 +212,6 @@ class ProposalCheck
   end
 
   def named = @named ||= named_in(@body)
-
-  def max_projects = @has_questions ? 4 : 3
-
-  # Examples of My Work lists every project that maps to the post; the cap is on
-  # the letter, where a run of projects reads as a list instead of a choice.
-  def too_many_projects
-    in_letter = named_in(@body.sub(examples, ""))
-    return nil if in_letter.size <= max_projects
-
-    "The letter names #{in_letter.size} projects (#{in_letter.map(&:name).join(', ')}). That reads as a list, not a choice. " \
-    "Keep the #{max_projects - 1} or #{max_projects} that best answer what this client needs; the rest can go in Examples of My Work."
-  end
 
   def link_key(url) = url.to_s.downcase.sub(%r{\Ahttps?://}, "").sub(/\Awww\./, "").sub(/[.,;:)]+\z/, "").chomp("/")
 
@@ -323,64 +246,8 @@ class ProposalCheck
     "Add the link, or why it is private, in Knowledge so the next proposal can say so."
   end
 
-  # An opening carried by a superlative or a claim about their world rather than
-  # by relevant experience: "X is the closest thing to your Y", "every startup".
-  HOOK = /\b(?:closest|exactly (?:what|the)|the same (?:problem|shape|thing|spine|work)|perfect(?:ly)? (?:fit|match|suited)|the best\b|nobody else|no one else|guarantee\w*|every (?:team|company|startup|founder|business)|most (?:teams|companies|startups|founders))\b/i
-
-  def manufactured_hook
-    found = opening.split(/(?<=[.!?])\s/).first(2).join(" ")[HOOK]
-    return nil unless found
-
-    "The opening leans on #{found.inspect} to grab attention. Open with a plain statement of what they need and the relevant " \
-    "work #{Profile.first_name} has done, with no superlative, absolute or claim about their industry."
-  end
-
-  # Five of the post's own tools in one sentence is the post read back as a
-  # skills list, which is what keyword matching looks like to the client.
-  KEYWORD_RUN = 4
-
-  def post_terms
-    @post_terms ||= begin
-      haystack = TextMatch.haystack_for(@posting)
-      terms = CareerData.instance.skill_terms.select { |t| t.length > 2 && TextMatch.includes?(haystack, t) }
-      terms.reject { |t| terms.any? { |o| o != t && o.include?(t) } }
-    end
-  end
-
-  def keyword_run
-    return nil unless @posting
-
-    sentence = letter.to_s.split(/(?<=[.!?:])\s+|\n+/).find do |line|
-      post_terms.count { |t| TextMatch.includes?(TextMatch.normalize(line), t) } >= KEYWORD_RUN
-    end
-    return nil unless sentence
-
-    "This sentence strings the post's tools together: #{sentence.strip.truncate(140).inspect}. Name a technology only where it " \
-    "is tied to what #{Profile.first_name} built with it or to the client's goal, at most two in a sentence."
-  end
-
   def examples
-    @examples ||= @body.split(ProposalParts::EXAMPLES_HEADING_LINE, 2)[1].to_s.split(/^\s*Regards,?\s*$/i).first.to_s
-  end
-
-  # A project the letter explained still gets a full entry, but one that adds
-  # something. The same six words twice is the same evidence twice.
-  REPEAT_WORDS = 6
-
-  def examples_repeat_letter
-    said = word_runs(letter)
-    repeated = examples.split(/\n\s*\n/).filter_map do |entry|
-      project = named_in(entry).first or next
-      project.name if word_runs(entry).intersect?(said)
-    end
-    return nil if repeated.empty?
-
-    "Examples of My Work repeats the letter's wording for #{repeated.join(' and ')}. Keep the entry, but say what the " \
-    "product is and what I built there instead of the detail the letter already gave."
-  end
-
-  def word_runs(text)
-    text.to_s.unicode_normalize(:nfkc).downcase.scan(/[a-z0-9']+/).each_cons(REPEAT_WORDS).map { _1.join(" ") }.to_set
+    @examples ||= @body.split(ProposalParts::EXAMPLES_HEADING_LINE, 2)[1].to_s.split(/^\s*(?:best )?regards,?\s*$/i).first.to_s
   end
 
   # Examples of My Work is the place to click through; an entry with nothing to
@@ -427,13 +294,6 @@ class ProposalCheck
   # late, sharpens scope; four makes him look like he has not done this before.
   MAX_QUESTIONS = 2
 
-  def interrogates_the_client
-    n = letter.scan(/\?/).size
-    return nil if n <= MAX_QUESTIONS
-
-    "The letter asks the client #{n} questions. More than one or two reads as an interview. Rewrite the part that asks them if it bothers you."
-  end
-
   # Answers had no budget at all, so they grew into a 464-word runbook sitting
   # above a 131-word letter. The pitch was the stub and the procedure was the
   # proposal, which is backwards.
@@ -446,20 +306,6 @@ class ProposalCheck
 
     "The screening answers are #{n} words together, target #{range.min}-#{range.max} for #{@archetype[:question_count]}. " \
     "#{n > range.max ? 'Trim an answer if it reads long.' : 'Check each one carries a real specific.'}"
-  end
-
-  # A wall of bullets is the clearest tell that a machine wrote the answers.
-  def answers_bullets
-    return nil unless @has_questions
-
-    # Dash and bullet markers only. The numbered labels are the answers
-    # themselves, and counting those reported 17 bullets on a draft with 14.
-    count = answers.scan(/^\s*[-*\u2022]\s+/).size
-    allowed = (@archetype[:question_count] || 1) * 2
-    return nil if count <= allowed
-
-    "The answers contain #{count} bullet points, over #{allowed} for #{@archetype[:question_count]} answers. " \
-    "Bullets read as a pasted runbook. Rewrite an answer as prose if it looks like one."
   end
 
   def characters = self.class.characters(@body)
@@ -476,17 +322,6 @@ class ProposalCheck
     "Cut at least #{over + 200} characters, taking them from the related projects block first and the screening answers " \
     "second. Keep the letter at its full length. Bold Unicode costs 2 characters per glyph, so dropping a bold heading " \
     "saves twice what it looks like."
-  end
-
-  # Examples of My Work is outside the read-in-full cap: it is a list of links the
-  # client scans, and Upwork's own limit still covers the whole proposal.
-  def over_length_cap
-    cap = @archetype[:max_characters]
-    read = characters - self.class.characters(examples)
-    return nil if cap.nil? || read <= cap || characters > MAX_CHARS
-
-    "The proposal before Examples of My Work is #{read} characters, over the #{cap} that gets read in full. Cut at least " \
-      "#{read - cap + 100}: shorten the answers first, then take tool names and repeated proof out of the letter."
   end
 
   # When the questions were in the description rather than Upwork's own fields,

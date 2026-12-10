@@ -84,10 +84,10 @@ class ProposalPlan
   # half of the spec about voice, banned phrasing and how to word an answer is
   # pure reasoning load for it, and the writers get that part instead.
   PLANNING_SECTIONS = [
-    "What the client actually sees, in order",
-    "Rules",
-    "Archetypes",
-    "The structure that wins the work"
+    "What the client sees",
+    "Choose the projects",
+    "The letter",
+    "Examples of My Work"
   ].freeze
 
   def spec
@@ -164,7 +164,7 @@ class ProposalPlan
     parts << "ARCHETYPE #{@shape[:key]} (#{@shape[:name]}). The letter must land between #{@shape[:words].min} and " \
              "#{@shape[:words].max} words. Budget the parts to total about #{target}, not the maximum: a writer " \
              "running slightly long must still leave the whole inside the range."
-    parts << "Whole proposal: aim for #{ProposalGenerator::TARGET_CHARS}, never over #{@shape[:max_characters]} characters."
+    parts << "Whole proposal: never over #{ProposalCheck::MAX_CHARS} characters."
 
     if (lessons = Lesson.prompt_block(saved_search: @posting.saved_search, archetype: @shape[:key]))
       parts << ""

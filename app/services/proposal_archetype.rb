@@ -2,25 +2,18 @@
 # the client and the competition. Nobody writing by hand has these numbers at
 # the moment of writing, which is the whole point.
 class ProposalArchetype
-  # Cut on 2026-11-20. The budgets raised on 2026-09-23 (320 to 460 words) put
-  # the average proposal at 3,954 characters, and long, dense letters were the
-  # plainest sign that nobody wrote them by hand. Bids that get read are short.
-  #
-  # The budget governs the letter. The related-projects block is counted
-  # separately, so it never eats into the argument.
+  # Pitchsmith's length for every letter: 120 to 220 words. The shape still
+  # names the situation (bids, client history) for the writer and the lessons.
+  LETTER_WORDS = 120..220
   SHAPES = {
-    "A" => { name: "Few bids or new client", words: 140..200 },
-    "B" => { name: "Established client",     words: 120..180 },
-    "C" => { name: "High competition",       words: 90..140 },
-    "E" => { name: "Vague post",             words: 90..150 }
+    "A" => { name: "Few bids or new client" },
+    "B" => { name: "Established client" },
+    "C" => { name: "High competition" },
+    "E" => { name: "Vague post" }
   }.freeze
 
-  # Screening questions used to shrink the letter to 90-140 words while the
-  # answers themselves had no budget at all. The result was a 464-word runbook
-  # of answers above a 131-word letter: the answers did all the talking and the
-  # thing that actually sells, the letter, was a stub. The letter now keeps its
-  # archetype budget whatever else is true, and the answers are what get capped.
-  ANSWER_WORDS = 30..60
+  # Pitchsmith: each screening answer in 1 to 4 sentences.
+  ANSWER_WORDS = 15..80
 
   # Upwork puts several questions in one field often enough that counting
   # fields under-counts the work. "What is your approach to Rails upgrades.
@@ -37,12 +30,6 @@ class ProposalArchetype
   # are part of the same text box, so the letter cannot grow without limit.
   MAX_LETTER_WORDS = 650
 
-  MAX_CHARACTERS = 2_400
-  SMALL_JOB_CHARACTERS = 1_600
-  CHARACTERS_PER_EXTRA_ANSWER = 300
-  SMALL_JOB_WORDS = 60..110
-  SMALL_JOB_PRICE = 500
-
   HIGH_COMPETITION = 80
   FEW_BIDS = 15
   ESTABLISHED_SPEND = 10_000
@@ -58,7 +45,7 @@ class ProposalArchetype
   end
 
   def call
-    { key: key, name: SHAPES.fetch(key)[:name], words: words, max_characters: max_characters,
+    { key: key, name: SHAPES.fetch(key)[:name], words: words,
       has_questions: questions?, question_count: question_count,
       answer_words: answer_words, inline_questions: posting.inline_questions,
       signals: signals }
@@ -72,16 +59,10 @@ class ProposalArchetype
   end
 
   def words
-    base = small_job? ? SMALL_JOB_WORDS : SHAPES.fetch(key)[:words]
     n = posting.inline_questions.size
-    return base if n.zero?
+    return LETTER_WORDS if n.zero?
 
-    (base.min + INLINE_ANSWER_WORDS.min * n)..[ base.max + INLINE_ANSWER_WORDS.max * n, MAX_LETTER_WORDS ].min
-  end
-
-  def max_characters
-    extra = [ question_count + posting.inline_questions.size - 3, 0 ].max
-    [ (small_job? ? SMALL_JOB_CHARACTERS : MAX_CHARACTERS) + CHARACTERS_PER_EXTRA_ANSWER * extra, ProposalCheck::MAX_CHARS ].min
+    (LETTER_WORDS.min + INLINE_ANSWER_WORDS.min * n)..[ LETTER_WORDS.max + INLINE_ANSWER_WORDS.max * n, MAX_LETTER_WORDS ].min
   end
 
   # How many distinct things actually have to be answered.
@@ -117,7 +98,6 @@ class ProposalArchetype
   def spend = posting.client_total_spent.to_f
   def questions? = posting.screening_questions_list.any?
   def vague? = posting.description.to_s.length < VAGUE_DESCRIPTION
-  def small_job? = posting.fixed_amount.present? && posting.fixed_amount.to_f <= SMALL_JOB_PRICE
   def established? = spend > ESTABLISHED_SPEND && posting.client_total_hires.to_i >= ESTABLISHED_HIRES
 
   def signals

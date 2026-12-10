@@ -126,11 +126,10 @@ class SectionRewriter
     lines << "- Never use any of these: #{ProposalCheck::BANNED.join(', ')}."
 
     if @section.answer?
-      lines << "- This is a screening answer. Answer the question in the first sentence. #{ProposalArchetype::ANSWER_WORDS.min} to #{ProposalArchetype::ANSWER_WORDS.max} words, prose, at most two bullets."
+      lines << "- This is a screening answer. Answer the question in the first sentence. #{ProposalArchetype::ANSWER_WORDS.min} to #{ProposalArchetype::ANSWER_WORDS.max} words, 1 to 4 sentences. A numbered list only when the answer genuinely is a list."
       lines << "- Do not start it with a number. The numbering is added afterwards."
     elsif opening?
       lines << "- This is the opening, and it is the only thing the client sees before deciding whether to open the proposal."
-      lines << "- One or two sentences: the piece of work that matches what they asked for, said plainly. No teaser line after it."
       lines << "- #{ProposalSpec.opening_model}"
       lines << "- Do NOT open with a question, with their name or years, or by restating their brief. No bold glyphs: they cost two characters each in the preview."
     else

@@ -13,16 +13,16 @@ class PersonalLayoutTest < ActiveSupport::TestCase
     FileUtils.rm_f(Radar.career_path.join(ProposalSpec::LAYOUT_FILE))
   end
 
-  test "without a layout of their own, the shared structure stands" do
+  test "without a layout of their own, the shared shape stands" do
     text = ProposalSpec.render
-    assert_includes text, "## The structure that wins the work"
+    assert_includes text, "## Shape"
     assert_not ProposalSpec.personal_layout?
   end
 
   test "a layout in the career folder replaces the shared structure and wins over it" do
     with_layout do
       text = ProposalSpec.render
-      assert_not_includes text, "## The structure that wins the work"
+      assert_not_includes text, "## Shape"
       assert_not_includes text, "𝗥𝗘𝗟𝗔𝗧𝗘𝗗 𝗣𝗥𝗢𝗝𝗘𝗖𝗧𝗦"
       assert_includes text, "## Layout\n\n#{LAYOUT}"
       assert_includes text, "this layout wins"

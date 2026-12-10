@@ -144,8 +144,8 @@ class ParallelProposalWriter
     when "portfolio"
       "Examples of My Work, using exactly the projects the plan chose, most relevant first, and only ones with a " \
       "public link. Each one: the bold " \
-      "name, \" - \", one to three sentences on what it is and what #{Profile.first_name} built, then \"Stack included: ...\" " \
-      "and \"See more at: URL\" on their own lines. About #{ProposalGenerator::PROJECT_WORDS} words each. For a project " \
+      "name, \" - \", one to three sentences on what it is and what I built, then \"Stack included: ...\" " \
+      "and \"See more at: URL\" on their own lines. One to three sentences each. For a project " \
       "the letter explained, say what the product is and the role, not the detail the letter gave."
     when "answers"
       "These are read before the letter, so they set the tone. Answer the actual question in the first " \

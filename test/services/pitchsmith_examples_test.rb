@@ -32,23 +32,17 @@ class PitchsmithExamplesTest < ActiveSupport::TestCase
     assert_empty failing(proposal(ledgerline))
   end
 
-  test "an entry that repeats the letter's wording is sent back" do
-    repeat = ledgerline("Duplicate invoices from webhook retries are what it fixed.")
-    assert failing(proposal(repeat)).any? { |f| f.include?("repeats the letter's wording for Ledgerline") }
-  end
-
   test "bold names count as the project, so a block without the link is still caught" do
     body = proposal("#{UnicodeBold.sans('Ledgerline')} - Multi-tenant billing SaaS.\nStack included: Ruby on Rails")
     assert failing(body).any? { |f| f.include?("Ledgerline: See more at: https://ledgerline.example.com/") }
   end
 
-  test "Examples of My Work has no project cap, the letter still does" do
+  test "Examples of My Work has no project cap" do
     names = %w[Alpha Beta Gamma Delta Epsilon]
     projects(*names.map { |n| project(n, url: "https://#{n.downcase}.example.com") })
 
     entries = names.map { |n| entry(n, "A #{n} product where I built the billing.", "https://#{n.downcase}.example.com") }
     assert_empty failing(proposal(*entries)).grep(/names \d+ projects/)
-    assert failing("#{names.join(', ')}. #{proposal}").any? { |f| f.include?("The letter names 5 projects") }
   end
 
   test "a project with no public link is left out of Examples of My Work" do
@@ -67,12 +61,6 @@ class PitchsmithExamplesTest < ActiveSupport::TestCase
     told = entry("WinAd", "Ad intelligence platform where I led the backend; the link is the client's company website.", "https://winthrop.example.com")
     assert failing(proposal(silent)).any? { |f| f.include?("WinAd links to the client's company website") }
     assert_empty failing(proposal(told)).grep(/company website/)
-  end
-
-  test "the read-in-full cap leaves Examples of My Work out, Upwork's limit does not" do
-    entries = 6.times.map { |i| entry("Ledgerline", "Billing product number #{i} with its own invoicing work.", "https://ledgerline.example.com/") }
-    assert_empty failing(proposal(*entries)).grep(/read in full/)
-    assert failing("#{'word ' * 300}#{proposal}").any? { |f| f.include?("before Examples of My Work") }
   end
 
   test "the writer is given the bold name and the link as See more at" do

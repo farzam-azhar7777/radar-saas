@@ -18,20 +18,6 @@ class SeniorVoiceCheckTest < ActiveSupport::TestCase
 
   def failing(body) = check(body)[:failures]
 
-  test "an opening carried by a superlative or a claim about their industry is sent back" do
-    [ "Ledgerline is the closest thing to your billing platform I have built. ",
-      "Most startups get duplicate invoices wrong, and Ledgerline fixed exactly that. " ].each do |hook|
-      assert failing(hook + link + " " + filler).any? { |f| f.start_with?("The opening leans on") }, hook
-    end
-    assert_empty failing(opening + link + " " + filler).grep(/leans on/)
-  end
-
-  test "a sentence that strings the post's tools together is keyword matching" do
-    run = "I work daily with Rails, Postgres, Sidekiq, Stripe and Redis. "
-    assert failing(opening + run + link + " " + filler).any? { |f| f.include?("strings the post's tools together") }
-    assert_empty failing(opening + "The retries ran on Sidekiq and the charges on Stripe. " + link + " " + filler).grep(/strings/)
-  end
-
   test "a confidentiality reason the project files do not give is invented" do
     assert failing(opening + link + " Fieldkit is under NDA. " + filler).any? { |f| f.include?("Never invent a confidentiality restriction") }
   end
